@@ -59,6 +59,7 @@ This index maps every story file to its current bucket.
 | 52    | Persist What I'm Looking For order and add a movable PDF export divider | [docs/stories/completed/2026-08-14-52-persist-watchlist-order-and-pdf-export-divider.md](completed/2026-08-14-52-persist-watchlist-order-and-pdf-export-divider.md)                                                 |
 | 53    | Sync data across laptops via cloud-sync folder                          | [docs/stories/completed/2026-08-16-53-sync-data-across-laptops-via-cloud-sync-folder.md](completed/2026-08-16-53-sync-data-across-laptops-via-cloud-sync-folder.md)                                                 |
 | 54    | Finances preview page                                                   | [docs/stories/completed/2026-08-15-54-finances-preview-page.md](completed/2026-08-15-54-finances-preview-page.md)                                                                                                   |
+| 55    | Fix the Tooltip hydration error                                         | [docs/stories/completed/2026-12-26-55-fix-tooltip-hydration-error.md](completed/2026-12-26-55-fix-tooltip-hydration-error.md)                                                                                       |
 
 ## Ready For Dev
 

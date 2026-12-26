@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useIsClient } from '@/shared/hooks/useIsClient';
 
 // Horizontal anchor for the tooltip bubble relative to its trigger:
 // `'center'` (default) centers it under/over the trigger, `'start'`
@@ -75,6 +76,11 @@ export function Tooltip({
   // overflowing past the viewport's left/right edge - reset to 0 whenever
   // the bubble is repositioned, then recomputed by the layout effect below.
   const [clampOffsetPx, setClampOffsetPx] = useState(0);
+  // Gates the portal below (story 55): the server can't portal into
+  // `document.body`, so the hydration render must also skip it to match
+  // the server HTML - a plain `typeof document` check rendered the portal
+  // during hydration and caused a mismatch on every SSR-rendered Tooltip.
+  const isClient = useIsClient();
 
   // Recomputes the trigger's current viewport position. Called both right
   // before showing the bubble, and (while visible) on every scroll/resize,
@@ -138,7 +144,7 @@ export function Tooltip({
       onBlur={hide}
     >
       {children}
-      {typeof document !== 'undefined' &&
+      {isClient &&
         createPortal(
           <span
             ref={bubbleRef}
