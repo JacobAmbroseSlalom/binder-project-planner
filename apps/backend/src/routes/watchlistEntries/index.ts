@@ -32,17 +32,26 @@ export function createWatchlistEntriesRouter(
   const router = Router();
   const deps: WatchlistEntriesRouteDeps = { database, imagesDirectory, pokemonTcgApiKey };
 
+  // Registration order matters: Express matches routes in the order they're
+  // registered, so every fixed-path route (`/watchlist-entries/order`,
+  // `/prices`, `/prices/fetch`, `/bulk`, `/exports/pdf`) must come before
+  // the `/watchlist-entries/:watchlistEntryId` routes. Otherwise a request
+  // like `PATCH /watchlist-entries/prices` is caught by the single-entry
+  // update route, which treats `prices` as an entry id and returns 404
+  // (story 56).
   registerWatchlistEntriesListRoute(router, deps);
   registerWatchlistEntryOrderRoute(router, deps);
+  registerWatchlistEntryPricingRoutes(router, deps);
+  registerBulkCreateWatchlistEntriesRoute(router, deps);
+  registerWatchlistEntryExportPdfRoute(router, deps);
   registerWatchlistEntryReferenceRoutes(router, deps);
   registerCreateWatchlistEntryRoute(router, deps);
-  registerBulkCreateWatchlistEntriesRoute(router, deps);
+
+  // Parameterized `/watchlist-entries/:watchlistEntryId` routes - keep last.
   registerUpdateWatchlistEntryRoute(router, deps);
   registerDeleteWatchlistEntryRoute(router, deps);
   registerMarkWatchlistEntryAcquiredRoute(router, deps);
   registerWatchlistEntryImageRoute(router, deps);
-  registerWatchlistEntryExportPdfRoute(router, deps);
-  registerWatchlistEntryPricingRoutes(router, deps);
 
   return router;
 }

@@ -74,8 +74,6 @@ This breaks down in a few ways:
 - [Story 60](60-skip-automatic-price-fetching-for-manual-entries.md): skipping
   automatic price fetching for manual entries. Decide together, since a `custom` card
   or a user-edited link may change what "manual" means.
-- [Story 61](61-research-dextcg-as-a-card-source.md): researching another card source,
-  which may include pricing.
 
 #### Open questions
 
