@@ -10,6 +10,7 @@ import type {
   CardSearchLanguage,
   CardSearchProvider,
   CardSearchResponse,
+  CatalogSet,
   TcgDexCatalogCard,
 } from './types';
 
@@ -48,6 +49,57 @@ export async function searchCardCatalog(
 ): Promise<CardSearchResponse> {
   const { data, error } = await apiClient.GET('/card-catalog/search', {
     params: { query: { query, provider, language, includeTcgPocket } },
+    signal,
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+// Lists every set for one provider through `GET /card-catalog/sets`
+// (story 64), backing the card pickers' set dropdown. The backend returns
+// them newest first and caches the full list for 24 hours, so this is
+// cheap to repeat. `language` and `includeTcgPocket` mirror card search's
+// story 41 toggles (Japanese set names; TCG Pocket sets hidden unless
+// included) and are ignored for `provider: 'pokemontcg'`. Accepts an
+// `AbortSignal` so switching mode or toggles can cancel a stale request.
+export async function listCatalogSets(
+  provider?: CardSearchProvider,
+  language?: CardSearchLanguage,
+  includeTcgPocket?: boolean,
+  signal?: AbortSignal,
+): Promise<CatalogSet[]> {
+  const { data, error } = await apiClient.GET('/card-catalog/sets', {
+    params: { query: { provider, language, includeTcgPocket } },
+    signal,
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+// Lists every card in one set through
+// `GET /card-catalog/sets/{setId}/cards` (story 64), sorted by card number
+// and returned in the same `CardSearchResponse` shape as card search so the
+// pickers render it unchanged (`translationWarning` is always `false`).
+// Deliberately takes no name filter: the pickers' "Filter cards" box
+// narrows these results client-side, so it must never call this again.
+// `language` is ignored for `provider: 'pokemontcg'`. Throws the Problem
+// Details body on failure, including a 404 for an unknown set.
+export async function listCatalogSetCards(
+  setId: string,
+  provider?: CardSearchProvider,
+  language?: CardSearchLanguage,
+  signal?: AbortSignal,
+): Promise<CardSearchResponse> {
+  const { data, error } = await apiClient.GET('/card-catalog/sets/{setId}/cards', {
+    params: { path: { setId }, query: { provider, language } },
     signal,
   });
 

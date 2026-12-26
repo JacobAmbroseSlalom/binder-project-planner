@@ -134,8 +134,11 @@ file to match what was actually built.
   different bucket.
 - Once a build/test/lint toolchain exists, document the exact commands here so future
   sessions don't need to rediscover them.
-- After the workspace is scaffolded, run `pnpm format` after repository edits that
-  Prettier supports; use `pnpm format:check` for non-mutating formatting verification.
+- After the workspace is scaffolded, don't run `pnpm format` after individual edits —
+  reformatting (especially re-padded Markdown tables) buries the actual change in the
+  review diff. Formatting runs once when the user triggers `/done`
+  ([.github/prompts/done.prompt.md](prompts/done.prompt.md)). Use the non-mutating
+  `pnpm format:check` if a formatting check is needed before then.
 - Keep this file up to date as the project evolves — it is the primary onboarding doc
   for AI coding agents working in this repo.
 

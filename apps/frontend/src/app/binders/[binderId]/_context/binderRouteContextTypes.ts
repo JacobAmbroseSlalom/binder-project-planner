@@ -11,6 +11,8 @@ import type {
 } from '@/lib/api';
 import type { Dispatch, SetStateAction } from 'react';
 
+import type { CardSearchMode } from '../layout/_lib/card/cardSearchMode';
+
 import type {
   BulkAddFailure,
   BulkSelectionRestore,
@@ -239,6 +241,13 @@ export interface BinderRouteContextValue {
   // `pokemontcg` is selected.
   cardSearchProvider: CardSearchProvider;
   setCardSearchProvider: (provider: CardSearchProvider) => void;
+  // Story 64's card-selection modal "Card name / Set name" toggle:
+  // ephemeral React state with the same lifetime and reset behavior as
+  // `cardSearchLanguage`/`includeTcgPocket` above. Only the mode itself is
+  // retained here - the selected set and "Filter cards" text deliberately
+  // live inside the modal so they reset on every reopen.
+  cardSearchMode: CardSearchMode;
+  setCardSearchMode: (mode: CardSearchMode) => void;
   // Creates multi-slot art directly into the unplaced-art section (story
   // 25): inserts an optimistic `Art` item immediately using an object-URL
   // image preview, then replaces it with the backend's authoritative

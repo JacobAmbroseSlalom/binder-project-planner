@@ -25,6 +25,10 @@ import {
   type ManualCardFormValues,
 } from '../../binders/[binderId]/layout/_lib/card/manualCardSchema';
 import { SearchResultsView } from '../../binders/[binderId]/layout/_components/card/SearchResultsView';
+import {
+  DEFAULT_CARD_SEARCH_MODE,
+  type CardSearchMode,
+} from '../../binders/[binderId]/layout/_lib/card/cardSearchMode';
 import { useCardCatalogSearch } from '../../binders/[binderId]/layout/_lib/card/useCardCatalogSearch';
 import { useCardSelectionState } from '../../binders/[binderId]/layout/_lib/card/useCardSelectionState';
 
@@ -86,10 +90,10 @@ export function WatchlistCardSelectionModal({
   isBulkAddPending: boolean;
 }) {
   // This page has no per-binder-visit context to persist the language/TCG
-  // Pocket toggles (or story 43's source dropdown) in (unlike
-  // `CardSelectionModal`, which lives inside `BinderRouteContext`) - local
-  // state is enough here since this modal's own mount/unmount cycle is
-  // this page's only lifetime that matters.
+  // Pocket toggles (or story 43's source dropdown, or story 64's "Card name
+  // / Set name" mode) in (unlike `CardSelectionModal`, which lives inside
+  // `BinderRouteContext`) - local state is enough here since this modal's
+  // own mount/unmount cycle is this page's only lifetime that matters.
   const [cardSearchLanguage, setCardSearchLanguage] = useState<CardSearchLanguage>(
     CARD_SEARCH_LANGUAGE_DEFAULT,
   );
@@ -97,6 +101,7 @@ export function WatchlistCardSelectionModal({
   const [cardSearchProvider, setCardSearchProvider] = useState<CardSearchProvider>(
     CARD_SEARCH_PROVIDER_DEFAULT,
   );
+  const [cardSearchMode, setCardSearchMode] = useState<CardSearchMode>(DEFAULT_CARD_SEARCH_MODE);
 
   const {
     query,
@@ -111,7 +116,13 @@ export function WatchlistCardSelectionModal({
     scrollContainerRef,
     handleScroll,
     resetSearch,
-  } = useCardCatalogSearch({ cardSearchProvider, cardSearchLanguage, includeTcgPocket });
+    setBrowse,
+  } = useCardCatalogSearch({
+    cardSearchMode,
+    cardSearchProvider,
+    cardSearchLanguage,
+    includeTcgPocket,
+  });
 
   const {
     selectedIds,
@@ -294,6 +305,9 @@ export function WatchlistCardSelectionModal({
 
         {viewMode === 'search' ? (
           <SearchResultsView
+            cardSearchMode={cardSearchMode}
+            onCardSearchModeChange={setCardSearchMode}
+            setBrowse={setBrowse}
             cardSearchProvider={cardSearchProvider}
             onCardSearchProviderChange={setCardSearchProvider}
             cardSearchLanguage={cardSearchLanguage}

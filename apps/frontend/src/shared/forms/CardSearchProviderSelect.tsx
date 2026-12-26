@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { CardSearchProvider } from '@/lib/api';
 
-// The fixed, human-readable label for each `CardSearchProvider` value -
-// kept here (rather than inline at each call site) since both consumers of
-// this dropdown need the exact same label text.
-const PROVIDER_LABELS: Record<CardSearchProvider, string> = {
+// The fixed, human-readable label for each `CardSearchProvider` value.
+// Exported so other card-search UI (e.g. story 64's "no images in this set"
+// message) names providers with exactly the same text as this dropdown.
+export const CARD_SEARCH_PROVIDER_LABELS: Record<CardSearchProvider, string> = {
   tcgdex: 'TCGdex',
   pokemontcg: 'Pokémon TCG API',
 };
@@ -61,7 +61,7 @@ export function CardSearchProviderSelect({
         onClick={() => setIsOpen((open) => !open)}
         className="flex cursor-pointer items-center gap-2 rounded-standard border border-transparent bg-neutral-800 px-3 py-2 text-left focus:border-primary focus:outline-none"
       >
-        <span>{PROVIDER_LABELS[value]}</span>
+        <span>{CARD_SEARCH_PROVIDER_LABELS[value]}</span>
         <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
       </button>
       {isOpen && (
@@ -70,7 +70,7 @@ export function CardSearchProviderSelect({
           aria-label="Card search source"
           className="absolute top-full right-0 z-20 mt-1 w-max min-w-full overflow-auto rounded-standard bg-neutral-800 shadow-modal"
         >
-          {(Object.keys(PROVIDER_LABELS) as CardSearchProvider[]).map((provider) => (
+          {(Object.keys(CARD_SEARCH_PROVIDER_LABELS) as CardSearchProvider[]).map((provider) => (
             <li key={provider} role="option" aria-selected={provider === value}>
               <button
                 type="button"
@@ -82,7 +82,7 @@ export function CardSearchProviderSelect({
                   provider === value ? 'text-primary' : ''
                 }`}
               >
-                {PROVIDER_LABELS[provider]}
+                {CARD_SEARCH_PROVIDER_LABELS[provider]}
               </button>
             </li>
           ))}

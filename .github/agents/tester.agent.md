@@ -30,7 +30,8 @@ to add and maintain tests that verify acceptance criteria and guard against regr
 4. For frontend async UI state changes, prefer `waitFor(() => expect(...).toHaveTextContent(...))`
    over `findBy*` when only the _content_ of an already-present element changes.
 5. Run the relevant package's `pnpm test` (or root `pnpm test`) to confirm new/updated
-   tests pass, then run `pnpm format`.
+   tests pass. Don't run `pnpm format` afterward — formatting runs once at `/done` so
+   it doesn't clutter the review diff.
 
 ## Output Format
 

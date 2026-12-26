@@ -1,3 +1,5 @@
+import type { CatalogCard } from '../catalog/index.js';
+
 // One print variant's normalized pokemontcg.io price data for a single
 // card (story 38). `marketPriceCents`/`lowPriceCents` are null when
 // pokemontcg.io didn't report that figure for this variant. The
@@ -49,19 +51,13 @@ export type PriceFetchBatchCache = Map<
   Promise<{ variants: CardPriceVariant[]; tcgplayerUrl: string | null }>
 >;
 
-// Story 43's normalized pokemontcg.io catalog card - the same shape as
-// TCGdex's own `TcgDexCatalogCard` (name, setName, localNumber,
-// providerCardId, providerSetId, imageUrl) so the frontend's search
-// results grid, loading state, and no-results messaging work unchanged
-// regardless of the selected provider.
-export interface PokemonTcgCatalogCard {
-  name: string;
-  setName: string | null;
-  localNumber: string | null;
-  providerCardId: string;
-  providerSetId: string;
-  imageUrl: string;
-}
+// Story 43's normalized pokemontcg.io catalog card. Its shape is the
+// provider-neutral `CatalogCard`, identical to TCGdex's
+// `TcgDexCatalogCard`, so the frontend's search results grid, loading
+// state, and no-results messaging work unchanged regardless of the
+// selected provider; the provider-specific name is kept for existing
+// callers.
+export type PokemonTcgCatalogCard = CatalogCard;
 
 export interface DownloadedPokemonTcgImage {
   sourceOrigin: string;

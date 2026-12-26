@@ -91,6 +91,17 @@ export const TCGDEX_RETRY_DELAY_MS = 500;
 // since TCGdex now also carries TCGplayer price data.
 export const CARD_SEARCH_PROVIDER_DEFAULT = 'tcgdex';
 
+// Story 64: "Search by set name when adding a card". Both card pickers'
+// "Card name / Set name" toggle starts in card-name search; `'set'` swaps
+// the search box for a set dropdown that browses one set's cards.
+export const CARD_SEARCH_MODE_DEFAULT = 'name';
+// How long the backend's in-memory set-list cache (one complete, unfiltered
+// set list per provider + language) retains a result. Sets are released
+// rarely, so this matches `POKEMONTCG_SET_ID_CACHE_TTL_MS` rather than the
+// much shorter card-search cache TTL; a newly released set appears within a
+// day or after an app restart.
+export const CARD_CATALOG_SET_LIST_CACHE_TTL_MS = 86_400_000; // 24 hours
+
 // Story 41: "Filter card search by TCG Pocket inclusion and language". The
 // card-selection modal's language toggle defaults to English; switching it
 // to Japanese searches TCGdex's `ja` catalog instead.

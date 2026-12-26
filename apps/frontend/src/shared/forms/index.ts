@@ -19,4 +19,8 @@ export { TagsInput } from './TagsInput';
 export { BinderSettingsLayoutPreview, BinderSettingsArtPreview } from './BinderSettingsPreview';
 // Story 43's card-search source dropdown (TCGdex or pokemontcg.io), shared
 // by the card-selection modal and the watchlist's own card-selection modal.
-export { CardSearchProviderSelect } from './CardSearchProviderSelect';
+export { CARD_SEARCH_PROVIDER_LABELS, CardSearchProviderSelect } from './CardSearchProviderSelect';
+// Story 64's "Card name / Set name" toggle and searchable set dropdown,
+// shared by the same two card-selection modals.
+export { CardSearchModeToggle, type CardSearchMode } from './CardSearchModeToggle';
+export { CatalogSetCombobox, type CatalogSetComboboxStatus } from './CatalogSetCombobox';

@@ -122,8 +122,9 @@ export function CardSelectionModal({
 }) {
   // Story 41's language toggle lives in the route context (rather than as
   // local state) so it survives this modal's own mount/unmount cycle within
-  // the same binder visit. The TCG Pocket inclusion toggle and story 43's
-  // source dropdown live there for the same reason.
+  // the same binder visit. The TCG Pocket inclusion toggle, story 43's
+  // source dropdown, and story 64's "Card name / Set name" mode live there
+  // for the same reason.
   const {
     cardSearchLanguage,
     setCardSearchLanguage,
@@ -131,6 +132,8 @@ export function CardSelectionModal({
     setIncludeTcgPocket,
     cardSearchProvider,
     setCardSearchProvider,
+    cardSearchMode,
+    setCardSearchMode,
   } = useBinderRouteContext();
 
   // The catalog search itself - see `useCardCatalogSearch`.
@@ -147,7 +150,13 @@ export function CardSelectionModal({
     scrollContainerRef,
     handleScroll,
     resetSearch,
-  } = useCardCatalogSearch({ cardSearchProvider, cardSearchLanguage, includeTcgPocket });
+    setBrowse,
+  } = useCardCatalogSearch({
+    cardSearchMode,
+    cardSearchProvider,
+    cardSearchLanguage,
+    includeTcgPocket,
+  });
 
   // The results checkbox multi-select - see `useCardSelectionState`.
   const {
@@ -393,6 +402,9 @@ export function CardSelectionModal({
 
         {viewMode === 'search' ? (
           <SearchResultsView
+            cardSearchMode={cardSearchMode}
+            onCardSearchModeChange={setCardSearchMode}
+            setBrowse={setBrowse}
             cardSearchProvider={cardSearchProvider}
             onCardSearchProviderChange={setCardSearchProvider}
             cardSearchLanguage={cardSearchLanguage}

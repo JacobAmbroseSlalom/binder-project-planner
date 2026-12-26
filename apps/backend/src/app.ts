@@ -59,7 +59,7 @@ export function createApp({
       validateRequests: {
         // Body validation's ajv instance leaves `coerceTypes` off by
         // default (unlike the always-coerced query/path parameter
-        // instance - see routes/cards/catalogSearchRoute.ts's
+        // instance - see routes/cards/catalogRequest.ts's
         // `includeTcgPocket` comment).
         // Story 12's multipart custom-card fields (e.g. `physicalPage`)
         // arrive as strings from the multipart form, so coercion needs to

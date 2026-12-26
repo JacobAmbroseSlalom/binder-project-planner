@@ -292,7 +292,8 @@ resize-confirmation flag when needed.
 
 ### TcgDexCatalogCard
 
-The normalized response object from `GET /card-catalog/search` and JSON source for TCGdex
+The normalized response object from `GET /card-catalog/search` and
+`GET /card-catalog/sets/{setId}/cards` (story 64), and JSON source for TCGdex
 card creation.
 
 | Property         | Type             | Notes                                                                                                     |
@@ -305,7 +306,8 @@ card creation.
 | image location   | URL string       | Used by the backend to obtain the image from an approved origin. Exact response property name is **TBD**. |
 
 The backend preserves the provider's result ordering and returns all matches without
-application-level pagination or truncation.
+application-level pagination or truncation. `GET /card-catalog/sets/{setId}/cards`
+instead sorts one set's cards by card number in natural order (story 64).
 
 ### CardSearchResponse
 
@@ -316,6 +318,21 @@ nonblocking translation-warning flag instead of returning a bare array.
 | -------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `results`            | `TcgDexCatalogCard[]` | The normalized search results.                                                                                                       |
 | `translationWarning` | boolean               | `true` only when `language=ja` and no PokéAPI translation was found for the query, so the original entered query was searched as-is. |
+
+### CatalogSet
+
+One entry in `GET /card-catalog/sets`'s response array (story 64). It backs both card
+pickers' set dropdown, which shows each set's `name` and `cardCount`.
+
+| Property        | Type             | Notes                                                                                                                                    |
+| --------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `providerSetId` | string           | The provider's set ID, passed to `GET /card-catalog/sets/{setId}/cards`.                                                                 |
+| `name`          | string           | The provider's set display name.                                                                                                         |
+| `cardCount`     | integer          | Total cards in the set (TCGdex `cardCount.total`; pokemontcg.io `total`).                                                                |
+| `releaseDate`   | string or `null` | Provider release date, normalized to `YYYY-MM-DD` (pokemontcg.io sends `YYYY/MM/DD`). Always `null` for TCGdex, whose set list omits it. |
+
+`GET /card-catalog/sets` returns sets newest first: by `releaseDate` descending for
+pokemontcg.io, and in reverse of TCGdex's own (roughly chronological) order for TCGdex.
 
 `POST /binders/{binderId}/cards` supports one variant.
 

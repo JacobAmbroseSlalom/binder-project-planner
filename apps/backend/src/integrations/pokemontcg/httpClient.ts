@@ -3,57 +3,23 @@ import {
   POKEMONTCG_RETRY_DELAY_MS,
 } from '@binder-project-planner/shared';
 
+import { delay, isRetryableStatus, parseRetryAfterMs } from '../catalog/index.js';
+
 import { PokemonTcgAbortedError, PokemonTcgProviderError } from './errors.js';
 
 export const API_BASE_URL = 'https://api.pokemontcg.io/v2';
 
-function isRetryableStatus(status: number): boolean {
-  return status === 429 || status >= 500;
-}
+// The largest `pageSize` pokemontcg.io accepts on its list endpoints - a
+// provider limit, not an application default.
+export const POKEMONTCG_MAX_PAGE_SIZE = 250;
 
-function parseRetryAfterMs(response: Response): number | null {
-  const header = response.headers.get('retry-after');
-  if (header === null) return null;
-
-  const seconds = Number(header);
-  if (Number.isFinite(seconds) && seconds >= 0) {
-    return seconds * 1000;
-  }
-
-  const dateMs = Date.parse(header);
-  if (!Number.isNaN(dateMs)) {
-    return Math.max(0, dateMs - Date.now());
-  }
-
-  return null;
-}
-
-// Waits `delayMs`, rejecting early (without ever resolving) if `signal` is
-// aborted first, mirroring tcgdex.ts's own `delay` helper.
-function delay(delayMs: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) {
-      reject(new PokemonTcgAbortedError());
-      return;
-    }
-
-    const timer = setTimeout(resolve, delayMs);
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        reject(new PokemonTcgAbortedError());
-      },
-      { once: true },
-    );
-  });
-}
+const createAbortError = () => new PokemonTcgAbortedError();
 
 // Performs one `fetch` bounded by `POKEMONTCG_REQUEST_TIMEOUT_MS` and the
 // caller's own abort signal, retrying exactly once after a network error,
 // timeout, 429, or 5xx response (never for other 4xx responses, since a 404
 // is a meaningful "no match" result rather than a transient failure) -
-// mirrors tcgdex.ts's `fetchWithRetry`. Sends the optional API key as
+// mirrors TCGdex's `fetchWithRetry`. Sends the optional API key as
 // pokemontcg.io's documented `X-Api-Key` header; the provider works
 // unauthenticated but enforces a much lower rate limit without one.
 export async function fetchWithRetry(
@@ -86,7 +52,11 @@ export async function fetchWithRetry(
 
     const isTimeout = timeoutController.signal.aborted;
     if (attempt === 0) {
-      await delay(POKEMONTCG_RETRY_DELAY_MS, callerSignal ?? new AbortController().signal);
+      await delay(
+        POKEMONTCG_RETRY_DELAY_MS,
+        callerSignal ?? new AbortController().signal,
+        createAbortError,
+      );
       return fetchWithRetry(url, apiKey, callerSignal, attempt + 1);
     }
 
@@ -104,7 +74,7 @@ export async function fetchWithRetry(
 
   if (attempt === 0 && isRetryableStatus(response.status)) {
     const retryAfterMs = parseRetryAfterMs(response) ?? POKEMONTCG_RETRY_DELAY_MS;
-    await delay(retryAfterMs, callerSignal ?? new AbortController().signal);
+    await delay(retryAfterMs, callerSignal ?? new AbortController().signal, createAbortError);
     return fetchWithRetry(url, apiKey, callerSignal, attempt + 1);
   }
 

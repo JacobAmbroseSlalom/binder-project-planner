@@ -7,6 +7,7 @@
 // `integrations/pokemontcg.js` today, so no call site needs to change
 // beyond the import path itself.
 export * from './catalogSearch.js';
+export * from './catalogSets.js';
 export * from './errors.js';
 export * from './imageDownload.js';
 export * from './priceFetching.js';

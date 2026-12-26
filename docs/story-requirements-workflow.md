@@ -35,9 +35,10 @@
 - When a story's acceptance criteria and technical requirements are both fully
   resolved (no remaining TBDs), move its file from `docs/stories/needs-refinement/` into
   `docs/stories/ready-for-dev/` and update its row in `docs/stories/README.md`.
-- After the workspace's Prettier toolchain is scaffolded, run `pnpm format` after
-  documentation or code edits that it supports; use `pnpm format:check` when a
-  non-mutating formatting check is needed.
+- Don't run `pnpm format` after each documentation or code edit — reformatting (e.g.
+  re-padded Markdown tables) clutters the review diff. Formatting runs once when the
+  user triggers `/done`; use `pnpm format:check` when a non-mutating formatting check
+  is needed.
 - Keep behavioral outcomes under `#### Acceptance criteria` and implementation, API,
   storage, and testing choices under `#### Technical requirements`.
 - When entering an unstructured story, add both subsection headings.

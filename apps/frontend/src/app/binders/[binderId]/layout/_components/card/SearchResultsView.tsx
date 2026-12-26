@@ -10,19 +10,30 @@ import {
   type TcgDexCatalogCard,
 } from '@/lib/api';
 import { LoadingIndicator } from '@/shared/feedback';
-import { CardSearchProviderSelect } from '@/shared/forms';
+import {
+  CARD_SEARCH_PROVIDER_LABELS,
+  CardSearchModeToggle,
+  CardSearchProviderSelect,
+  CatalogSetCombobox,
+  type CardSearchMode,
+} from '@/shared/forms';
 
 import type { useCardCatalogSearch } from '../../_lib/card/useCardCatalogSearch';
 
-// `CardSelectionModal`'s search view (stories 11, 17, 18, 41, 43): the
-// search input, source dropdown, and (TCGdex-only) language/TCG-Pocket
-// toggles, the translation-miss warning, the Select All/Deselect All row,
-// and the row-virtualized results grid itself. Extracted from
-// `CardSelectionModal` since this is a large, purely presentational block
-// driven entirely by props (mostly the return value of
-// `useCardCatalogSearch` and `useCardSelectionState`) rather than owning
-// any state of its own.
+// The search view shared by both card pickers - `CardSelectionModal` and
+// `WatchlistCardSelectionModal` (stories 11, 17, 18, 41, 43, 64): the
+// "Card name / Set name" toggle, then either the card-name search input or
+// the set dropdown plus "Filter cards" box, the source dropdown and
+// (TCGdex-only) language/TCG-Pocket toggles, the translation-miss warning,
+// the Select All/Deselect All row, and the row-virtualized results grid
+// itself (shared by both modes). Extracted from `CardSelectionModal` since
+// this is a large, purely presentational block driven entirely by props
+// (mostly the return value of `useCardCatalogSearch` and
+// `useCardSelectionState`) rather than owning any state of its own.
 export function SearchResultsView({
+  cardSearchMode,
+  onCardSearchModeChange,
+  setBrowse,
   cardSearchProvider,
   onCardSearchProviderChange,
   cardSearchLanguage,
@@ -50,6 +61,11 @@ export function SearchResultsView({
   onEnterSelectedTile,
   isTileDisabled,
 }: {
+  cardSearchMode: CardSearchMode;
+  onCardSearchModeChange: (mode: CardSearchMode) => void;
+  // Story 64's set-browsing state (set list, selected set, filter), from
+  // `useCardCatalogSearch`.
+  setBrowse: ReturnType<typeof useCardCatalogSearch>['setBrowse'];
   cardSearchProvider: CardSearchProvider;
   onCardSearchProviderChange: (provider: CardSearchProvider) => void;
   cardSearchLanguage: CardSearchLanguage;
@@ -80,15 +96,34 @@ export function SearchResultsView({
   return (
     <>
       <div className="flex items-center gap-4">
-        <input
-          ref={searchInputRef}
-          type="text"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Search for a card by name…"
-          aria-label="Search for a card by name"
-          className="flex-1 rounded-standard border border-transparent bg-neutral-800 px-3 py-2 focus:border-primary focus:outline-none"
-        />
+        {/* Story 64: switches between card-name search and set browsing. */}
+        <CardSearchModeToggle value={cardSearchMode} onChange={onCardSearchModeChange} />
+
+        {cardSearchMode === 'set' ? (
+          // Story 64: replaces the free-text search box while browsing by
+          // set. Receives the modal's search input ref so the modal's
+          // focus-on-open/after-Add-More behavior lands here instead.
+          <CatalogSetCombobox
+            id="card-search-set-combobox"
+            inputRef={searchInputRef}
+            sets={setBrowse.sets}
+            status={setBrowse.setListStatus}
+            showLoading={setBrowse.showSetListLoading}
+            selectedSetId={setBrowse.selectedSetId}
+            onSelect={setBrowse.selectSet}
+            onRetry={setBrowse.retrySetList}
+          />
+        ) : (
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder="Search for a card by name…"
+            aria-label="Search for a card by name"
+            className="flex-1 rounded-standard border border-transparent bg-neutral-800 px-3 py-2 focus:border-primary focus:outline-none"
+          />
+        )}
 
         {/* Story 43's source dropdown: TCGdex (default) or pokemontcg.io. */}
         <CardSearchProviderSelect
@@ -154,6 +189,20 @@ export function SearchResultsView({
         )}
       </div>
 
+      {/* Story 64's "Filter cards" box: narrows the selected set's
+      already-loaded cards by name, client-side only - typing here never
+      sends a request. Shown only once a set is selected. */}
+      {cardSearchMode === 'set' && setBrowse.selectedSetId !== null && (
+        <input
+          type="text"
+          value={setBrowse.filterText}
+          onChange={(event) => setBrowse.setFilterText(event.target.value)}
+          placeholder="Filter cards by name…"
+          aria-label="Filter cards by name"
+          className="rounded-standard border border-transparent bg-neutral-800 px-3 py-2 placeholder:text-neutral-500 focus:border-primary focus:outline-none"
+        />
+      )}
+
       {/* Nonblocking translation-miss warning (story 41): rendered inline
       per styling.instructions.md's "Non-blocking warnings" guidance,
       never as a toast, and never in place of the results/loading/
@@ -188,8 +237,23 @@ export function SearchResultsView({
           // Only reached once a qualifying search has actually completed
           // successfully with zero matches (see `hasCompletedSearch` above)
           // - never shown for the modal's initial empty state or while a
-          // search is still loading.
-          <p className="text-center text-neutral-500">No cards were found.</p>
+          // search is still loading. Story 64: when a selected set lists
+          // cards but none have an image (so none can be added), say so and
+          // point to the other source instead of the generic message.
+          cardSearchMode === 'set' && setBrowse.hasNoCardImages ? (
+            <p className="text-center text-neutral-500">
+              {CARD_SEARCH_PROVIDER_LABELS[cardSearchProvider]} has no images for this set’s cards —
+              try the{' '}
+              {
+                CARD_SEARCH_PROVIDER_LABELS[
+                  cardSearchProvider === 'tcgdex' ? 'pokemontcg' : 'tcgdex'
+                ]
+              }{' '}
+              source.
+            </p>
+          ) : (
+            <p className="text-center text-neutral-500">No cards were found.</p>
+          )
         ) : (
           <div style={{ height: `${rowVirtualizer.getTotalSize()}px`, position: 'relative' }}>
             {rowVirtualizer.getVirtualItems().map((virtualRow) => (

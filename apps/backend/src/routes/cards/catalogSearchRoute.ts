@@ -1,22 +1,15 @@
-import {
-  CARD_SEARCH_MIN_QUERY_LENGTH,
-  CARD_SEARCH_PROVIDER_DEFAULT,
-} from '@binder-project-planner/shared';
+import { CARD_SEARCH_MIN_QUERY_LENGTH } from '@binder-project-planner/shared';
 import { type Router } from 'express';
 
 import { translateEnglishNameToJapanese } from '../../integrations/pokeapi.js';
-import {
-  PokemonTcgAbortedError,
-  PokemonTcgProviderError,
-  searchPokemonTcgCardCatalog,
-} from '../../integrations/pokemontcg/index.js';
-import {
-  searchCardCatalog,
-  TcgDexAbortedError,
-  TcgDexProviderError,
-  type CardSearchLanguage,
-} from '../../integrations/tcgdex.js';
+import { searchPokemonTcgCardCatalog } from '../../integrations/pokemontcg/index.js';
+import { searchCardCatalog } from '../../integrations/tcgdex.js';
 
+import {
+  abortOnClientClose,
+  parseCatalogRequestOptions,
+  sendCatalogProviderError,
+} from './catalogRequest.js';
 import { problem } from './serialization.js';
 import type { CardsRouteDeps } from './types.js';
 
@@ -45,43 +38,8 @@ export function registerCardCatalogSearchRoute(router: Router, deps: CardsRouteD
       return;
     }
 
-    // Falls back to `CARD_SEARCH_PROVIDER_DEFAULT` only when `provider` is
-    // omitted; the OpenAPI validator middleware already rejects any value
-    // other than `tcgdex`/`pokemontcg` before this handler runs, per the
-    // shared `CardSearchProvider` enum (story 43). Both explicit values are
-    // matched directly (story 57) - previously only `pokemontcg` was, so an
-    // explicit `tcgdex` silently fell through to the default, which was
-    // `pokemontcg` at the time. This is a source switch the user picks, not
-    // an automatic fallback between the two.
-    const requestedProvider = request.query.provider;
-    const provider: 'tcgdex' | 'pokemontcg' =
-      requestedProvider === 'tcgdex' || requestedProvider === 'pokemontcg'
-        ? requestedProvider
-        : CARD_SEARCH_PROVIDER_DEFAULT;
-    // Defaults to English when omitted; the OpenAPI validator middleware
-    // already rejects any value other than `en`/`ja` before this handler
-    // runs, per the shared `CardSearchLanguage` enum (story 41). Only
-    // meaningful for `provider=tcgdex`; accepted but ignored for
-    // `provider=pokemontcg` (story 43), since pokemontcg.io's card data is
-    // English-only.
-    const language: CardSearchLanguage = request.query.language === 'ja' ? 'ja' : 'en';
-    // Defaults to excluded (`false`) when omitted, per story 41. The OpenAPI
-    // validator middleware's ajv instance is configured with `coerceTypes`
-    // (confirmed by direct testing), so a `boolean`-schema query parameter
-    // arrives here already coerced to an actual JS `boolean` at runtime -
-    // not the literal string `'true'`/`'false'` Express's own `ParsedQs`
-    // typing implies. Comparing against the runtime `true` (rather than the
-    // string `'true'`) is what actually matches; the `unknown` cast exists
-    // only because TypeScript's static `ParsedQs` value type doesn't know
-    // about that coercion. Only meaningful for `provider=tcgdex`; ignored
-    // for `provider=pokemontcg` (story 43), since pokemontcg.io has no TCG
-    // Pocket-set concept.
-    const includeTcgPocket = (request.query.includeTcgPocket as unknown) === true;
-
-    // Propagates a disconnected/aborted client request to the upstream
-    // provider request (planning.md).
-    const controller = new AbortController();
-    request.on('close', () => controller.abort());
+    const { provider, language, includeTcgPocket } = parseCatalogRequestOptions(request);
+    const controller = abortOnClientClose(request);
 
     try {
       if (provider === 'pokemontcg') {
@@ -127,14 +85,7 @@ export function registerCardCatalogSearchRoute(router: Router, deps: CardsRouteD
       const results = rawResults.map((card) => ({ source: 'tcgdex' as const, ...card }));
       response.status(200).json({ results, translationWarning });
     } catch (error) {
-      if (error instanceof TcgDexAbortedError || error instanceof PokemonTcgAbortedError) return;
-      if (error instanceof TcgDexProviderError || error instanceof PokemonTcgProviderError) {
-        response
-          .status(error.isTimeout ? 504 : 502)
-          .type('application/problem+json')
-          .json(problem(error.isTimeout ? 504 : 502, 'Bad Gateway', error.message));
-        return;
-      }
+      if (sendCatalogProviderError(response, error)) return;
       throw error;
     }
   });

@@ -930,6 +930,127 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /card-catalog/sets:
+    get:
+      operationId: listCatalogSets
+      summary: List a card catalog provider's sets
+      description: >-
+        Story 64. Returns every set for the chosen provider, newest first,
+        backing the card pickers' set dropdown. pokemontcg.io sets are
+        sorted by `releaseDate` descending; TCGdex's set list has no dates,
+        so its own roughly chronological order is reversed. The complete,
+        unfiltered list is cached in memory per provider + language for
+        `CARD_CATALOG_SET_LIST_CACHE_TTL_MS`; sorting and TCG Pocket
+        filtering are applied after a cache read. `language` and
+        `includeTcgPocket` are accepted but ignored (not errors) when
+        `provider=pokemontcg`.
+      parameters:
+        - name: provider
+          in: query
+          required: false
+          description: Defaults to `tcgdex` when omitted, matching `/card-catalog/search`.
+          schema:
+            $ref: '#/components/schemas/CardSearchProvider'
+        - name: language
+          in: query
+          required: false
+          description: >-
+            Defaults to `en` when omitted. Selects TCGdex's English or
+            Japanese set list; set names are not translated. Ignored when
+            `provider=pokemontcg`.
+          schema:
+            $ref: '#/components/schemas/CardSearchLanguage'
+        - name: includeTcgPocket
+          in: query
+          required: false
+          description: >-
+            Defaults to `false` when omitted. When `false`, Pokémon TCG
+            Pocket sets (TCGdex's `tcgp` serie, per story 41's cached
+            set-ID list) are excluded; if that lookup fails, nothing is
+            excluded for that request. Ignored when `provider=pokemontcg`.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The provider's sets, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogSet'
+        '502':
+          description: The upstream provider's set-list request failed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '504':
+          description: The upstream provider's set-list request timed out.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /card-catalog/sets/{setId}/cards:
+    get:
+      operationId: listCatalogSetCards
+      summary: List every card in one provider set
+      description: >-
+        Story 64. Returns all cards in one provider set, sorted by card
+        number in natural order (`2` before `10`; alphanumeric numbers
+        such as `TG05` after the set's plain numeric cards), with no
+        pagination or truncation. For `provider=pokemontcg`, the backend
+        follows pagination of `q=set.id:{setId}` until it has every card.
+        Takes no name/query parameter: the pickers' "Filter cards" box
+        filters the loaded results client-side only. Cached in the card
+        search LRU/TTL cache under a set-specific key namespace.
+      parameters:
+        - name: setId
+          in: path
+          required: true
+          description: The provider's set ID, from `CatalogSet.providerSetId`.
+          schema:
+            type: string
+            minLength: 1
+        - name: provider
+          in: query
+          required: false
+          description: Defaults to `tcgdex` when omitted, matching `/card-catalog/search`.
+          schema:
+            $ref: '#/components/schemas/CardSearchProvider'
+        - name: language
+          in: query
+          required: false
+          description: Defaults to `en` when omitted. Ignored when `provider=pokemontcg`.
+          schema:
+            $ref: '#/components/schemas/CardSearchLanguage'
+      responses:
+        '200':
+          description: >-
+            The set's normalized cards. `translationWarning` is always
+            `false`, since no query is translated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardSearchResponse'
+        '404':
+          description: The provider has no set with this ID.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '502':
+          description: The upstream provider's set-cards request failed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '504':
+          description: The upstream provider's set-cards request timed out.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /cards/{cardId}:
     parameters:
       - $ref: '#/components/parameters/cardId'
@@ -3557,6 +3678,39 @@ components:
             Pokémon species name attempt but no matching translation was
             found, so TCGdex was searched using the original entered query
             instead.
+    CatalogSet:
+      type: object
+      additionalProperties: false
+      description: >-
+        One entry in `GET /card-catalog/sets`'s response (story 64), backing
+        the card pickers' set dropdown.
+      required:
+        - providerSetId
+        - name
+        - cardCount
+        - releaseDate
+      properties:
+        providerSetId:
+          type: string
+          description: >-
+            The provider's set ID, passed to
+            `GET /card-catalog/sets/{setId}/cards`.
+        name:
+          type: string
+          description: The provider's set display name.
+        cardCount:
+          type: integer
+          minimum: 0
+          description: >-
+            Total cards in the set (TCGdex `cardCount.total`; pokemontcg.io
+            `total`).
+        releaseDate:
+          type: string
+          format: date
+          nullable: true
+          description: >-
+            Release date as `YYYY-MM-DD` (pokemontcg.io's `YYYY/MM/DD`
+            normalized). Always `null` for TCGdex, whose set list omits it.
     BulkTargetPlacement:
       type: object
       additionalProperties: false

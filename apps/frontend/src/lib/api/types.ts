@@ -16,6 +16,8 @@ export type TcgDexCatalogCard = components['schemas']['TcgDexCatalogCard'];
 export type CardSearchProvider = components['schemas']['CardSearchProvider'];
 export type CardSearchLanguage = components['schemas']['CardSearchLanguage'];
 export type CardSearchResponse = components['schemas']['CardSearchResponse'];
+// Story 64: one entry in the card pickers' set dropdown.
+export type CatalogSet = components['schemas']['CatalogSet'];
 export type CardPositionUpdate = components['schemas']['CardPositionUpdate'];
 export type BulkTargetPlacement = components['schemas']['BulkTargetPlacement'];
 export type BulkCardOutcome = components['schemas']['BulkCardOutcome'];

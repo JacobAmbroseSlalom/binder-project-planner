@@ -36,6 +36,7 @@ import {
 import { useSetAppHeaderTitle } from '@/shared/navigation';
 
 import { BinderTabs } from './BinderTabs';
+import { DEFAULT_CARD_SEARCH_MODE, type CardSearchMode } from './layout/_lib/card/cardSearchMode';
 import type { BinderRouteContextValue } from './_context/binderRouteContextTypes';
 import type { BulkAddFailure, CustomCardFormValues } from './_context/useCardMutations';
 import { useCardMutations } from './_context/useCardMutations';
@@ -141,6 +142,9 @@ export function BinderRouteProvider({
   const [cardSearchProvider, setCardSearchProvider] = useState<CardSearchProvider>(
     CARD_SEARCH_PROVIDER_DEFAULT,
   );
+  // Story 64's card-selection modal "Card name / Set name" toggle -
+  // ephemeral, scoped the same way as `cardSearchLanguage` above.
+  const [cardSearchMode, setCardSearchMode] = useState<CardSearchMode>(DEFAULT_CARD_SEARCH_MODE);
 
   const showLoading = useDelayedLoading(status === 'loading');
 
@@ -354,6 +358,8 @@ export function BinderRouteProvider({
       setIncludeTcgPocket,
       cardSearchProvider,
       setCardSearchProvider,
+      cardSearchMode,
+      setCardSearchMode,
       createArt: artMutations.createArt,
       pendingUnplacedArtIds: artMutations.pendingUnplacedArtIds,
       artCreateRestore: artMutations.artCreateRestore,
@@ -410,6 +416,7 @@ export function BinderRouteProvider({
     cardSearchLanguage,
     includeTcgPocket,
     cardSearchProvider,
+    cardSearchMode,
     artMutations.createArt,
     artMutations.pendingUnplacedArtIds,
     artMutations.artCreateRestore,

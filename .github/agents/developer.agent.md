@@ -38,8 +38,9 @@ previously implemented contracts), `docs/api-endpoints.md`, and `docs/data-types
    `defaults.ts`. Keep runtime-calculated values near the code that calculates them.
 4. Make small, incremental changes scoped to the current story.
 5. Run `pnpm typecheck`/`pnpm lint`/`pnpm build` (or package-scoped equivalents) to
-   validate changes, and run `pnpm format` after edits. Do not run the test suite —
-   leave that verification to the Tester role.
+   validate changes. Don't run `pnpm format` after edits — it reformats files and
+   clutters the review diff; formatting runs once at `/done`. Do not run the test
+   suite — leave that verification to the Tester role.
 6. When a story's implementation is finished, say so and stop — do not mark it `Done`
    or commit yet. Wait for the user to run the `/done` prompt (or otherwise explicitly
    ask you to finish/commit the story) before proceeding to step 7.

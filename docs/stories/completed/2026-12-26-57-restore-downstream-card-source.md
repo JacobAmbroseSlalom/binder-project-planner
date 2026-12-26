@@ -42,7 +42,7 @@ prices too. The following are out of scope:
   automatic fallback to TCGdex, API key setup for the desktop app, or extra provider
   error logging.
 - **Searching by set name.** Tracked in
-  [story 64](../needs-refinement/64-search-by-set-name-when-adding-a-card.md).
+  [story 64](./2026-12-26-64-search-by-set-name-when-adding-a-card.md).
 - **Changes to price fetching.** Tracked in
   [story 63](../needs-refinement/63-rework-automatic-card-price-fetching.md).
 

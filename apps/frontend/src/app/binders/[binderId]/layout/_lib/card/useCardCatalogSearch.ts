@@ -15,6 +15,9 @@ import {
 } from '@/lib/api';
 import { toProblemDetailsInfo, useDelayedLoading, useToastContext } from '@/shared/feedback';
 
+import type { CardSearchMode } from './cardSearchMode';
+import { useCatalogSetBrowse } from './useCatalogSetBrowse';
+
 // The number of results per virtualized row. Not a shared/application
 // default (per coding-conventions.instructions.md, `defaults.ts` only holds
 // application-owned values) - it's purely a presentation detail of this
@@ -47,23 +50,35 @@ let lastSearchQuery = '';
 // the user's previous scroll position instead of resetting to the top.
 let lastScrollOffset = 0;
 
-// Owns `CardSelectionModal`'s TCGdex catalog search (stories 11, 17, 18,
-// 41): the debounced/cancellable search request itself, the remembered
-// query/scroll-offset restore across a reopened modal, and the
-// row-virtualized results grid's chunking/measurement. Extracted from
-// `CardSelectionModal` since this search machinery is a large,
-// self-contained concern independent of the rest of that component's
-// state (selection, manual entry, submission).
+// Owns both card pickers' catalog search (stories 11, 17, 18, 41, 64): the
+// debounced/cancellable card-name search request itself, story 64's set
+// browsing (via `useCatalogSetBrowse`), the remembered query/scroll-offset
+// restore across a reopened modal, and the row-virtualized results grid's
+// chunking/measurement. Both modes feed the same grid, loading state, and
+// no-results message. Extracted from `CardSelectionModal` since this search
+// machinery is a large, self-contained concern independent of the rest of
+// that component's state (selection, manual entry, submission).
 export function useCardCatalogSearch({
+  cardSearchMode,
   cardSearchProvider,
   cardSearchLanguage,
   includeTcgPocket,
 }: {
+  cardSearchMode: CardSearchMode;
   cardSearchProvider: CardSearchProvider;
   cardSearchLanguage: CardSearchLanguage;
   includeTcgPocket: boolean;
 }) {
   const { markFailed, dismiss } = useToastContext();
+  const isSetMode = cardSearchMode === 'set';
+
+  const setBrowse = useCatalogSetBrowse({
+    enabled: isSetMode,
+    cardSearchProvider,
+    cardSearchLanguage,
+    includeTcgPocket,
+    cardsToastId: CARD_SEARCH_TOAST_ID,
+  });
 
   // Both seeded from the remembered last query (rather than empty) so a
   // reopened modal shows and re-searches the previous query right away
@@ -118,6 +133,14 @@ export function useCardCatalogSearch({
   // previous results rather than searching. Cancels a still-in-flight
   // search via `AbortController` as soon as a newer query supersedes it.
   useEffect(() => {
+    // Set mode never runs a card-name search (story 64); the query and its
+    // last results stay as they were, so switching back re-runs this effect
+    // for whatever `debouncedQuery` already holds.
+    if (isSetMode) {
+      setIsSearching(false);
+      return;
+    }
+
     const trimmed = debouncedQuery.trim();
     if (trimmed.length < CARD_SEARCH_MIN_QUERY_LENGTH) {
       setResults([]);
@@ -164,6 +187,7 @@ export function useCardCatalogSearch({
     // switch, story 43) re-runs this effect using whatever `debouncedQuery`
     // already holds, rather than waiting for a new debounce cycle.
   }, [
+    isSetMode,
     debouncedQuery,
     cardSearchProvider,
     cardSearchLanguage,
@@ -172,15 +196,24 @@ export function useCardCatalogSearch({
     dismiss,
   ]);
 
+  // Whichever mode is active supplies the grid's cards and its loading /
+  // completed state, so the grid, loading component, and no-results message
+  // behave identically in both modes. A set's cards never carry a
+  // translation warning, since nothing is translated.
+  const displayedResults = isSetMode ? setBrowse.filteredCards : results;
+  const displayedHasCompletedSearch = isSetMode ? setBrowse.hasLoadedCards : hasCompletedSearch;
+  const displayedShowLoading = isSetMode ? setBrowse.showCardsLoading : showLoading;
+  const displayedTranslationWarning = isSetMode ? false : translationWarning;
+
   // Chunks the flat results list into fixed-size rows for the virtualizer,
   // which measures whole rows rather than individual cards.
   const rows = useMemo(() => {
     const chunked: TcgDexCatalogCard[][] = [];
-    for (let index = 0; index < results.length; index += RESULTS_PER_ROW) {
-      chunked.push(results.slice(index, index + RESULTS_PER_ROW));
+    for (let index = 0; index < displayedResults.length; index += RESULTS_PER_ROW) {
+      chunked.push(displayedResults.slice(index, index + RESULTS_PER_ROW));
     }
     return chunked;
-  }, [results]);
+  }, [displayedResults]);
 
   // Accepted lint warning (story 48): TanStack Virtual's `useVirtualizer()`
   // returns functions that aren't safely memoizable, so the React Compiler
@@ -200,6 +233,12 @@ export function useCardCatalogSearch({
   // only ever fires once per mount (see `hasRestoredScrollRef` above).
   useEffect(() => {
     if (hasRestoredScrollRef.current) return;
+    // The remembered offset belongs to card-name results; a reopen in set
+    // mode starts with no set selected, so there's nothing to restore.
+    if (isSetMode) {
+      hasRestoredScrollRef.current = true;
+      return;
+    }
     if (query !== initialQueryRef.current) {
       // The user has already changed the search since this modal opened;
       // give up on restoring rather than applying a stale offset later.
@@ -210,38 +249,44 @@ export function useCardCatalogSearch({
 
     hasRestoredScrollRef.current = true;
     scrollContainerRef.current?.scrollTo({ top: lastScrollOffset });
-  }, [rows.length, query]);
+  }, [rows.length, query, isSetMode]);
 
   // Records the results list's live scroll offset into the module-level
-  // remembered value above, for the next time this modal is reopened.
+  // remembered value above, for the next time this modal is reopened. Only
+  // card-name results are remembered - a set's scroll position would be
+  // meaningless after a reopen, which clears the selected set.
   function handleScroll(event: UIEvent<HTMLDivElement>) {
+    if (isSetMode) return;
     lastScrollOffset = event.currentTarget.scrollTop;
   }
 
-  // Clears the query/results immediately (story 18's Add-More success
-  // path) rather than letting the debounce/search effects above catch up
-  // on their own - an immediate reset is what makes the results list
-  // disappear right away instead of lingering for
-  // `CARD_SEARCH_DEBOUNCE_MS`.
+  // Clears the search immediately (story 18's Add-More success path) rather
+  // than letting the debounce/search effects above catch up on their own -
+  // an immediate reset is what makes the results list disappear right away
+  // instead of lingering for `CARD_SEARCH_DEBOUNCE_MS`. Clears both modes:
+  // the card-name query/results, and set mode's selected set and filter
+  // (story 64), so set mode behaves the same as card-name search here.
   function resetSearch() {
     setQuery('');
     setDebouncedQuery('');
     setResults([]);
     setHasCompletedSearch(false);
+    setBrowse.resetSelection();
   }
 
   return {
     query,
     setQuery,
     debouncedQuery,
-    results,
-    translationWarning,
-    hasCompletedSearch,
-    showLoading,
+    results: displayedResults,
+    translationWarning: displayedTranslationWarning,
+    hasCompletedSearch: displayedHasCompletedSearch,
+    showLoading: displayedShowLoading,
     rows,
     rowVirtualizer,
     scrollContainerRef,
     handleScroll,
     resetSearch,
+    setBrowse,
   };
 }

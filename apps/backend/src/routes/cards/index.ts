@@ -6,6 +6,7 @@ import { registerBulkAcquisitionRoute } from './bulkAcquisitionRoute.js';
 import { registerBulkCreateCardsRoute } from './bulkCreateRoute.js';
 import { registerCardDetailsRoute } from './cardDetailsRoute.js';
 import { registerCardCatalogSearchRoute } from './catalogSearchRoute.js';
+import { registerCardCatalogSetsRoutes } from './catalogSetsRoute.js';
 import { registerCreateCardRoute } from './createCardRoute.js';
 import { registerDeleteCardRoute } from './deleteRoute.js';
 import { registerDuplicateCardRoute } from './duplicateRoute.js';
@@ -32,6 +33,7 @@ export function createCardsRouter(
   const deps: CardsRouteDeps = { database, imagesDirectory, pokemonTcgApiKey };
 
   registerCardCatalogSearchRoute(router, deps);
+  registerCardCatalogSetsRoutes(router, deps);
   registerCreateCardRoute(router, deps);
   registerCardDetailsRoute(router, deps);
   registerBulkCreateCardsRoute(router, deps);

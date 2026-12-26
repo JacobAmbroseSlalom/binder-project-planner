@@ -62,6 +62,7 @@ This index maps every story file to its current bucket.
 | 55    | Fix the Tooltip hydration error                                         | [docs/stories/completed/2026-12-26-55-fix-tooltip-hydration-error.md](completed/2026-12-26-55-fix-tooltip-hydration-error.md)                                                                                       |
 | 56    | Fix "Save all" returning 404                                            | [docs/stories/completed/2026-12-26-56-fix-save-all-404.md](completed/2026-12-26-56-fix-save-all-404.md)                                                                                                             |
 | 57    | Restore the downstream card source                                      | [docs/stories/completed/2026-12-26-57-restore-downstream-card-source.md](completed/2026-12-26-57-restore-downstream-card-source.md)                                                                                 |
+| 64    | Search by set name when adding a card                                   | [docs/stories/completed/2026-12-26-64-search-by-set-name-when-adding-a-card.md](completed/2026-12-26-64-search-by-set-name-when-adding-a-card.md)                                                                   |
 
 ## Ready For Dev
 
@@ -72,7 +73,6 @@ This index maps every story file to its current bucket.
 
 | Story | Title                                                                                           | File                                                                                                                                                              |
 | ----- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 64    | Search by set name when adding a card                                                           | [docs/stories/needs-refinement/64-search-by-set-name-when-adding-a-card.md](needs-refinement/64-search-by-set-name-when-adding-a-card.md)                         |
 | 58    | Refresh What I'm Looking For after adding an item                                               | [docs/stories/needs-refinement/58-refresh-watchlist-after-adding-an-item.md](needs-refinement/58-refresh-watchlist-after-adding-an-item.md)                       |
 | 59    | Edit a row in What I'm Looking For                                                              | [docs/stories/needs-refinement/59-edit-a-watchlist-row.md](needs-refinement/59-edit-a-watchlist-row.md)                                                           |
 | 62    | Link What I'm Looking For cards to a binder, split remove vs. acquired, and add a filter column | [docs/stories/needs-refinement/62-link-watchlist-cards-to-binders-and-filter-column.md](needs-refinement/62-link-watchlist-cards-to-binders-and-filter-column.md) |

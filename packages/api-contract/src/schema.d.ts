@@ -376,6 +376,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/card-catalog/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a card catalog provider's sets
+         * @description Story 64. Returns every set for the chosen provider, newest first, backing the card pickers' set dropdown. pokemontcg.io sets are sorted by `releaseDate` descending; TCGdex's set list has no dates, so its own roughly chronological order is reversed. The complete, unfiltered list is cached in memory per provider + language for `CARD_CATALOG_SET_LIST_CACHE_TTL_MS`; sorting and TCG Pocket filtering are applied after a cache read. `language` and `includeTcgPocket` are accepted but ignored (not errors) when `provider=pokemontcg`.
+         */
+        get: operations["listCatalogSets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/card-catalog/sets/{setId}/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every card in one provider set
+         * @description Story 64. Returns all cards in one provider set, sorted by card number in natural order (`2` before `10`; alphanumeric numbers such as `TG05` after the set's plain numeric cards), with no pagination or truncation. For `provider=pokemontcg`, the backend follows pagination of `q=set.id:{setId}` until it has every card. Takes no name/query parameter: the pickers' "Filter cards" box filters the loaded results client-side only. Cached in the card search LRU/TTL cache under a set-specific key namespace.
+         */
+        get: operations["listCatalogSetCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cards/{cardId}": {
         parameters: {
             query?: never;
@@ -1456,6 +1496,20 @@ export interface components {
             results: components["schemas"]["TcgDexCatalogCard"][];
             /** @description True only when `language=ja` and `query` looked like an English Pokémon species name attempt but no matching translation was found, so TCGdex was searched using the original entered query instead. */
             translationWarning: boolean;
+        };
+        /** @description One entry in `GET /card-catalog/sets`'s response (story 64), backing the card pickers' set dropdown. */
+        CatalogSet: {
+            /** @description The provider's set ID, passed to `GET /card-catalog/sets/{setId}/cards`. */
+            providerSetId: string;
+            /** @description The provider's set display name. */
+            name: string;
+            /** @description Total cards in the set (TCGdex `cardCount.total`; pokemontcg.io `total`). */
+            cardCount: number;
+            /**
+             * Format: date
+             * @description Release date as `YYYY-MM-DD` (pokemontcg.io's `YYYY/MM/DD` normalized). Always `null` for TCGdex, whose set list omits it.
+             */
+            releaseDate: string | null;
         };
         /** @description A fully-populated one-based physical page, row, and column (stories 17/18) - unlike `PlacementCoordinates`, never null, since `BulkCreateCardsRequest` simply omits this property entirely for a session that targets the unplaced-cards section instead of a real slot. */
         BulkTargetPlacement: {
@@ -2928,6 +2982,106 @@ export interface operations {
                 };
             };
             /** @description The upstream TCGdex search timed out. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listCatalogSets: {
+        parameters: {
+            query?: {
+                /** @description Defaults to `tcgdex` when omitted, matching `/card-catalog/search`. */
+                provider?: components["schemas"]["CardSearchProvider"];
+                /** @description Defaults to `en` when omitted. Selects TCGdex's English or Japanese set list; set names are not translated. Ignored when `provider=pokemontcg`. */
+                language?: components["schemas"]["CardSearchLanguage"];
+                /** @description Defaults to `false` when omitted. When `false`, Pokémon TCG Pocket sets (TCGdex's `tcgp` serie, per story 41's cached set-ID list) are excluded; if that lookup fails, nothing is excluded for that request. Ignored when `provider=pokemontcg`. */
+                includeTcgPocket?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The provider's sets, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogSet"][];
+                };
+            };
+            /** @description The upstream provider's set-list request failed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The upstream provider's set-list request timed out. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listCatalogSetCards: {
+        parameters: {
+            query?: {
+                /** @description Defaults to `tcgdex` when omitted, matching `/card-catalog/search`. */
+                provider?: components["schemas"]["CardSearchProvider"];
+                /** @description Defaults to `en` when omitted. Ignored when `provider=pokemontcg`. */
+                language?: components["schemas"]["CardSearchLanguage"];
+            };
+            header?: never;
+            path: {
+                /** @description The provider's set ID, from `CatalogSet.providerSetId`. */
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The set's normalized cards. `translationWarning` is always `false`, since no query is translated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardSearchResponse"];
+                };
+            };
+            /** @description The provider has no set with this ID. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The upstream provider's set-cards request failed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The upstream provider's set-cards request timed out. */
             504: {
                 headers: {
                     [name: string]: unknown;

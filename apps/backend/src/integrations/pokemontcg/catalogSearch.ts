@@ -1,13 +1,12 @@
-import {
-  CARD_SEARCH_CACHE_MAX_ENTRIES,
-  CARD_SEARCH_CACHE_TTL_MS,
-} from '@binder-project-planner/shared';
+import { createLruTtlCache } from '../catalog/index.js';
 
 import { API_BASE_URL, fetchWithRetry } from './httpClient.js';
 import { PokemonTcgProviderError } from './errors.js';
 import type { PokemonTcgCatalogCard } from './types.js';
 
-interface RawCardSearchResult {
+// One raw pokemontcg.io card as returned by its `/cards` query endpoint
+// (card-name search and story 64's set-cards listing alike).
+export interface RawCardSearchResult {
   id?: unknown;
   name?: unknown;
   number?: unknown;
@@ -20,11 +19,12 @@ interface RawCardSearchResponse {
 }
 
 // Maps one raw pokemontcg.io search result into the app's normalized
-// contract. Prefers the `large` image rendition, falling back to `small`
+// contract (shared by card-name search and story 64's set-cards listing).
+// Prefers the `large` image rendition, falling back to `small`
 // when a card has no large image; a result with neither is dropped rather
 // than surfaced with a broken image. Results missing `id`/`name` are
 // dropped too, rather than breaking the whole search.
-function normalizeSearchCard(raw: RawCardSearchResult): PokemonTcgCatalogCard | null {
+export function normalizeSearchCard(raw: RawCardSearchResult): PokemonTcgCatalogCard | null {
   if (typeof raw.id !== 'string' || typeof raw.name !== 'string') return null;
 
   const imageUrl =
@@ -45,41 +45,18 @@ function normalizeSearchCard(raw: RawCardSearchResult): PokemonTcgCatalogCard | 
   };
 }
 
-// A least-recently-used cache entry for card-search results, mirroring
-// tcgdex.ts's own `CacheEntry`/`searchCache` pair - shares the same
-// `CARD_SEARCH_CACHE_TTL_MS`/`CARD_SEARCH_CACHE_MAX_ENTRIES` defaults since
-// both providers' search results have the same freshness/staleness
-// tradeoffs, but is kept as its own `Map` so a cached TCGdex query and a
-// cached pokemontcg.io query for the same text never collide.
-interface SearchCacheEntry {
-  results: PokemonTcgCatalogCard[];
-  expiresAt: number;
-}
+// pokemontcg.io's own instance of the shared card-search LRU/TTL cache,
+// separate from TCGdex's so a cached TCGdex query and a cached
+// pokemontcg.io query for the same text never collide. Card-name search is
+// keyed by the lowercased query; story 64's set-cards listings use a
+// `set:pokemontcg:{setId}` namespace.
+export const pokemonTcgSearchCache = createLruTtlCache<PokemonTcgCatalogCard[]>();
 
-const searchCache = new Map<string, SearchCacheEntry>();
-
-function getCachedSearch(key: string): PokemonTcgCatalogCard[] | null {
-  const entry = searchCache.get(key);
-  if (!entry) return null;
-
-  if (entry.expiresAt <= Date.now()) {
-    searchCache.delete(key);
-    return null;
-  }
-
-  searchCache.delete(key);
-  searchCache.set(key, entry);
-  return entry.results;
-}
-
-function setCachedSearch(key: string, results: PokemonTcgCatalogCard[]): void {
-  searchCache.delete(key);
-  searchCache.set(key, { results, expiresAt: Date.now() + CARD_SEARCH_CACHE_TTL_MS });
-
-  if (searchCache.size > CARD_SEARCH_CACHE_MAX_ENTRIES) {
-    const oldestKey = searchCache.keys().next().value;
-    if (oldestKey !== undefined) searchCache.delete(oldestKey);
-  }
+// Escapes `\` and `"` so a value can be embedded in a quoted Lucene phrase
+// in pokemontcg.io's `q` parameter without closing the phrase early or
+// producing a malformed query (story 57).
+export function escapePokemonTcgQuotedValue(value: string): string {
+  return value.replace(/[\\"]/g, (character) => `\\${character}`);
 }
 
 // Builds pokemontcg.io's Lucene-style `q` value for a card-name prefix
@@ -90,8 +67,7 @@ function setCachedSearch(key: string, results: PokemonTcgCatalogCard[]): void {
 // the quoted phrase early or produce a malformed query; the trailing `*`
 // stays inside the quotes to keep story 43's prefix matching.
 export function buildPokemonTcgNameQuery(trimmedQuery: string): string {
-  const escapedQuery = trimmedQuery.replace(/[\\"]/g, (character) => `\\${character}`);
-  return `name:"${escapedQuery}*"`;
+  return `name:"${escapePokemonTcgQuotedValue(trimmedQuery)}*"`;
 }
 
 // Searches pokemontcg.io for `trimmedQuery` (story 43), using the same
@@ -103,7 +79,7 @@ export async function searchPokemonTcgCardCatalog(
   signal?: AbortSignal,
 ): Promise<PokemonTcgCatalogCard[]> {
   const cacheKey = trimmedQuery.toLowerCase();
-  const cached = getCachedSearch(cacheKey);
+  const cached = pokemonTcgSearchCache.get(cacheKey);
   if (cached) return cached;
 
   const searchUrl = `${API_BASE_URL}/cards?q=${encodeURIComponent(buildPokemonTcgNameQuery(trimmedQuery))}`;
@@ -119,6 +95,6 @@ export async function searchPokemonTcgCardCatalog(
     .map((raw) => normalizeSearchCard(raw))
     .filter((card): card is PokemonTcgCatalogCard => card !== null);
 
-  setCachedSearch(cacheKey, results);
+  pokemonTcgSearchCache.set(cacheKey, results);
   return results;
 }
