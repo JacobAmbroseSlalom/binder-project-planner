@@ -68,5 +68,12 @@ This index maps every story file to its current bucket.
 
 ## Needs Refinement
 
-| Story | Title | File |
-| ----- | ----- | ---- |
+| Story | Title                                                                                           | File                                                                                                                                                              |
+| ----- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 56    | Fix "Save all" returning 404                                                                    | [docs/stories/needs-refinement/56-fix-save-all-404.md](needs-refinement/56-fix-save-all-404.md)                                                                   |
+| 57    | Restore the downstream card source                                                              | [docs/stories/needs-refinement/57-restore-downstream-card-source.md](needs-refinement/57-restore-downstream-card-source.md)                                       |
+| 58    | Refresh What I'm Looking For after adding an item                                               | [docs/stories/needs-refinement/58-refresh-watchlist-after-adding-an-item.md](needs-refinement/58-refresh-watchlist-after-adding-an-item.md)                       |
+| 59    | Edit a row in What I'm Looking For                                                              | [docs/stories/needs-refinement/59-edit-a-watchlist-row.md](needs-refinement/59-edit-a-watchlist-row.md)                                                           |
+| 60    | Skip automatic price fetching for manual entries                                                | [docs/stories/needs-refinement/60-skip-automatic-price-fetching-for-manual-entries.md](needs-refinement/60-skip-automatic-price-fetching-for-manual-entries.md)   |
+| 61    | Research Dextcg as a card source                                                                | [docs/stories/needs-refinement/61-research-dextcg-as-a-card-source.md](needs-refinement/61-research-dextcg-as-a-card-source.md)                                   |
+| 62    | Link What I'm Looking For cards to a binder, split remove vs. acquired, and add a filter column | [docs/stories/needs-refinement/62-link-watchlist-cards-to-binders-and-filter-column.md](needs-refinement/62-link-watchlist-cards-to-binders-and-filter-column.md) |
