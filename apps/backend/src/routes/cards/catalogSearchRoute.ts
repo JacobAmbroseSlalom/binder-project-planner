@@ -45,13 +45,19 @@ export function registerCardCatalogSearchRoute(router: Router, deps: CardsRouteD
       return;
     }
 
-    // Defaults to `pokemontcg` when omitted; the OpenAPI validator middleware
-    // already rejects any value other than `tcgdex`/`pokemontcg` before
-    // this handler runs, per the shared `CardSearchProvider` enum (story
-    // 43). This is a source switch the user picks, not an automatic
-    // fallback between the two.
+    // Falls back to `CARD_SEARCH_PROVIDER_DEFAULT` only when `provider` is
+    // omitted; the OpenAPI validator middleware already rejects any value
+    // other than `tcgdex`/`pokemontcg` before this handler runs, per the
+    // shared `CardSearchProvider` enum (story 43). Both explicit values are
+    // matched directly (story 57) - previously only `pokemontcg` was, so an
+    // explicit `tcgdex` silently fell through to the default, which was
+    // `pokemontcg` at the time. This is a source switch the user picks, not
+    // an automatic fallback between the two.
+    const requestedProvider = request.query.provider;
     const provider: 'tcgdex' | 'pokemontcg' =
-      request.query.provider === 'pokemontcg' ? 'pokemontcg' : CARD_SEARCH_PROVIDER_DEFAULT;
+      requestedProvider === 'tcgdex' || requestedProvider === 'pokemontcg'
+        ? requestedProvider
+        : CARD_SEARCH_PROVIDER_DEFAULT;
     // Defaults to English when omitted; the OpenAPI validator middleware
     // already rejects any value other than `en`/`ja` before this handler
     // runs, per the shared `CardSearchLanguage` enum (story 41). Only

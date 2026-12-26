@@ -32,8 +32,8 @@ export async function listBinderCards(binderId: string, signal?: AbortSignal): P
 // TCGdex provider, story 43's pokemontcg.io alternative), used by the
 // card-selection modal's debounced search box. Accepts an `AbortSignal` so
 // the modal can cancel a stale in-flight search as soon as a newer query is
-// typed. `provider` (story 43) defaults to `pokemontcg` on the backend when
-// omitted. `language` (story 41) defaults to English on the backend when
+// typed. `provider` (story 43) defaults to `tcgdex` on the backend when
+// omitted (story 57). `language` (story 41) defaults to English on the backend when
 // omitted and is ignored for `provider: 'pokemontcg'`; the response's
 // `translationWarning` flag is only ever meaningful for a `ja` TCGdex
 // search. `includeTcgPocket` (story 41) defaults to `false` on the backend

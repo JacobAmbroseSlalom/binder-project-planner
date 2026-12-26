@@ -859,7 +859,7 @@ paths:
         normalized catalog cards in that provider's original order, without
         application-level pagination or truncation. Story 43 adds the
         optional `provider` parameter, letting the caller pick the Pokémon
-        TCG API (pokemontcg.io, default) or TCGdex as an independent source
+        TCG API (pokemontcg.io) or TCGdex (default since story 57) as an independent source
         switch rather than an automatic fallback. Story 41 adds the
         optional `language` parameter and, for `language=ja`, an automatic
         English-to-Japanese Pokémon species name translation applied to
@@ -880,7 +880,7 @@ paths:
           in: query
           required: false
           description: >-
-            Defaults to `pokemontcg` when omitted (story 43).
+            Defaults to `tcgdex` when omitted (story 57; was `pokemontcg` in story 43).
           schema:
             $ref: '#/components/schemas/CardSearchProvider'
         - name: language
@@ -3522,8 +3522,8 @@ components:
       type: string
       description: >-
         Which card catalog provider a search or creation request targets
-        (story 43): the Pokémon TCG API (pokemontcg.io, default) or
-        TCGdex.
+        (story 43): the Pokémon TCG API (pokemontcg.io) or TCGdex
+        (default since story 57).
       enum:
         - tcgdex
         - pokemontcg

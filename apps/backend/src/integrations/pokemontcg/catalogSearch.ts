@@ -82,13 +82,21 @@ function setCachedSearch(key: string, results: PokemonTcgCatalogCard[]): void {
   }
 }
 
+// Builds pokemontcg.io's Lucene-style `q` value for a card-name prefix
+// search: `name:"<query>*"`. The query must be quoted - an unquoted
+// multi-word query such as `name:30th Celebration*` is rejected by
+// pokemontcg.io with HTTP 400, while the quoted form succeeds (confirmed
+// live, story 57). `\` and `"` are escaped first so user input can't close
+// the quoted phrase early or produce a malformed query; the trailing `*`
+// stays inside the quotes to keep story 43's prefix matching.
+export function buildPokemonTcgNameQuery(trimmedQuery: string): string {
+  const escapedQuery = trimmedQuery.replace(/[\\"]/g, (character) => `\\${character}`);
+  return `name:"${escapedQuery}*"`;
+}
+
 // Searches pokemontcg.io for `trimmedQuery` (story 43), using the same
-// in-memory LRU/TTL cache pattern as TCGdex search. Queries pokemontcg.io's
-// Lucene-style `q` parameter with a `name:<query>*` wildcard-prefix match -
-// this syntax is documented by pokemontcg.io, but (per the story's own
-// technical requirements) hasn't been confirmed against a live request in
-// this environment, since it has no outbound web access; verify this
-// against the real API during manual QA before release.
+// in-memory LRU/TTL cache pattern as TCGdex search, via the quoted
+// card-name prefix match built by `buildPokemonTcgNameQuery`.
 export async function searchPokemonTcgCardCatalog(
   trimmedQuery: string,
   apiKey: string | undefined,
@@ -98,7 +106,7 @@ export async function searchPokemonTcgCardCatalog(
   const cached = getCachedSearch(cacheKey);
   if (cached) return cached;
 
-  const searchUrl = `${API_BASE_URL}/cards?q=${encodeURIComponent(`name:${trimmedQuery}*`)}`;
+  const searchUrl = `${API_BASE_URL}/cards?q=${encodeURIComponent(buildPokemonTcgNameQuery(trimmedQuery))}`;
   const response = await fetchWithRetry(searchUrl, apiKey, signal);
   if (!response.ok) {
     throw new PokemonTcgProviderError(`pokemontcg.io responded with status ${response.status}.`);

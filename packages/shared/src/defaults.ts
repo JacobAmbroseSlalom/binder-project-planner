@@ -84,9 +84,12 @@ export const TCGDEX_REQUEST_TIMEOUT_MS = 30_000;
 export const TCGDEX_RETRY_DELAY_MS = 500;
 
 // Story 43: "Add a card from other API sources". The card-selection
-// modal's source dropdown defaults to the Pokémon TCG API (pokemontcg.io);
-// switching it to TCGdex searches that provider's catalog instead.
-export const CARD_SEARCH_PROVIDER_DEFAULT = 'pokemontcg';
+// modal's source dropdown, and the backend's fallback when `provider` is
+// omitted, default to TCGdex; switching it to the Pokémon TCG API
+// (pokemontcg.io) searches that provider's catalog instead. Story 57 moved
+// this back from pokemontcg.io, whose search API fails intermittently,
+// since TCGdex now also carries TCGplayer price data.
+export const CARD_SEARCH_PROVIDER_DEFAULT = 'tcgdex';
 
 // Story 41: "Filter card search by TCG Pocket inclusion and language". The
 // card-selection modal's language toggle defaults to English; switching it

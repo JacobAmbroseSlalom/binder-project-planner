@@ -365,7 +365,7 @@ export interface paths {
         };
         /**
          * Search the card catalog
-         * @description Searches a card catalog provider through the backend and returns normalized catalog cards in that provider's original order, without application-level pagination or truncation. Story 43 adds the optional `provider` parameter, letting the caller pick the Pokémon TCG API (pokemontcg.io, default) or TCGdex as an independent source switch rather than an automatic fallback. Story 41 adds the optional `language` parameter and, for `language=ja`, an automatic English-to-Japanese Pokémon species name translation applied to `query` before searching TCGdex; both `language` and `includeTcgPocket` below are accepted but ignored (not errors) when `provider=pokemontcg`, since pokemontcg.io has no TCG Pocket-set concept and its card data is English-only. Story 41 also adds the optional `includeTcgPocket` parameter, which defaults to `false` (Pokémon TCG Pocket cards are excluded from results unless explicitly requested).
+         * @description Searches a card catalog provider through the backend and returns normalized catalog cards in that provider's original order, without application-level pagination or truncation. Story 43 adds the optional `provider` parameter, letting the caller pick the Pokémon TCG API (pokemontcg.io) or TCGdex (default since story 57) as an independent source switch rather than an automatic fallback. Story 41 adds the optional `language` parameter and, for `language=ja`, an automatic English-to-Japanese Pokémon species name translation applied to `query` before searching TCGdex; both `language` and `includeTcgPocket` below are accepted but ignored (not errors) when `provider=pokemontcg`, since pokemontcg.io has no TCG Pocket-set concept and its card data is English-only. Story 41 also adds the optional `includeTcgPocket` parameter, which defaults to `false` (Pokémon TCG Pocket cards are excluded from results unless explicitly requested).
          */
         get: operations["searchCardCatalog"];
         put?: never;
@@ -1442,7 +1442,7 @@ export interface components {
             imageUrl: string;
         };
         /**
-         * @description Which card catalog provider a search or creation request targets (story 43): the Pokémon TCG API (pokemontcg.io, default) or TCGdex.
+         * @description Which card catalog provider a search or creation request targets (story 43): the Pokémon TCG API (pokemontcg.io) or TCGdex (default since story 57).
          * @enum {string}
          */
         CardSearchProvider: "tcgdex" | "pokemontcg";
@@ -2887,7 +2887,7 @@ export interface operations {
         parameters: {
             query: {
                 query: string;
-                /** @description Defaults to `pokemontcg` when omitted (story 43). */
+                /** @description Defaults to `tcgdex` when omitted (story 57; was `pokemontcg` in story 43). */
                 provider?: components["schemas"]["CardSearchProvider"];
                 /** @description Defaults to `en` when omitted. For `ja`, the backend first attempts to translate `query` as an English Pokémon species name (see `CardSearchResponse.translationWarning`). Ignored when `provider=pokemontcg`. */
                 language?: components["schemas"]["CardSearchLanguage"];
