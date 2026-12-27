@@ -87,10 +87,11 @@ Both providers can list sets and a set's cards (confirmed live on 2026-12-26):
   toggles. In both pickers, the selected set and "Filter cards" text are **not**
   retained; reopening in "Set name" mode shows the set dropdown again with no set
   selected, consistent with story 41's empty-search reset on reopen.
-- After a successful Add More (stories 17 and 18) in "Set name" mode, the selected set,
-  its cards, and the "Filter cards" text clear, the same way a card-name search's
-  query clears. The mode stays "Set name" and the already-loaded set list stays, so
-  picking the next set needs no set-list request (2026-12-26).
+- After a successful Add More (stories 17 and 18) in "Set name" mode, only the
+  "Filter cards" text clears. The selected set and its loaded cards stay, so the user
+  can keep adding from the same set with no extra request (revised 2026-12-26 from
+  clearing the selected set too). Focus is not moved to the set dropdown afterward
+  (it would reopen its list); card-name mode still refocuses its search box.
 - While the set list loads, the dropdown is disabled and shows the shared loading
   component. If loading fails, the shared failed toast shows the error, and the
   disabled dropdown shows an inline "Retry" button that requests the set list again.

@@ -263,9 +263,9 @@ export function useCardCatalogSearch({
   // Clears the search immediately (story 18's Add-More success path) rather
   // than letting the debounce/search effects above catch up on their own -
   // an immediate reset is what makes the results list disappear right away
-  // instead of lingering for `CARD_SEARCH_DEBOUNCE_MS`. Clears both modes:
-  // the card-name query/results, and set mode's selected set and filter
-  // (story 64), so set mode behaves the same as card-name search here.
+  // instead of lingering for `CARD_SEARCH_DEBOUNCE_MS`. In set mode, only
+  // the "Filter cards" text clears; the selected set stays (story 64), so a
+  // user working through one set keeps their place.
   function resetSearch() {
     setQuery('');
     setDebouncedQuery('');

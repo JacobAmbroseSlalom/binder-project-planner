@@ -224,12 +224,12 @@ export function useCatalogSetBrowse({
     setSetListRetryToken((token) => token + 1);
   }
 
-  // Clears the selected set, its cards, and the filter after a successful
-  // Add More, the same way card-name search clears its query (story 64).
-  // The loaded set list stays, so the user can pick the next set without
-  // another request.
+  // Clears the "Filter cards" text after a successful Add More (story 64),
+  // so the full set shows again for the next pick. The selected set and its
+  // already-loaded cards stay, so a user working through one set keeps
+  // their place without another request.
   function resetSelection() {
-    selectSet(null);
+    setFilterText('');
   }
 
   return {

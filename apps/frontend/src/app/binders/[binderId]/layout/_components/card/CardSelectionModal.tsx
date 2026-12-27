@@ -318,7 +318,11 @@ export function CardSelectionModal({
         setSelectedIds(new Set());
         setVariation('');
         setAcquired(DEFAULT_CARD_ACQUIRED);
-        searchInputRef.current?.focus();
+        // Card-name mode returns focus to the search box for the next query.
+        // Set mode doesn't: there the ref is the set dropdown, and focusing
+        // it would pop its list open even though the set stays selected
+        // (story 64), so focus stays on Add More instead.
+        if (cardSearchMode === 'name') searchInputRef.current?.focus();
       }
     } finally {
       setIsAddMoreSubmitting(false);
