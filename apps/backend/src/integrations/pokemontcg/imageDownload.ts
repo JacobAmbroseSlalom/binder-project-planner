@@ -6,10 +6,14 @@ import { fetchWithRetry } from './httpClient.js';
 import { PokemonTcgProviderError } from './errors.js';
 import type { DownloadedPokemonTcgImage } from './types.js';
 
-// pokemontcg.io serves card artwork from this dedicated images CDN host -
-// the only origin card-image downloads are ever accepted from, mirroring
-// tcgdex.ts's own `APPROVED_IMAGE_ORIGINS` allowlist.
-const APPROVED_IMAGE_ORIGINS = new Set(['images.pokemontcg.io']);
+// The pokemontcg.io image CDN hosts card-image downloads are accepted
+// from, mirroring TCGdex's own `APPROVED_IMAGE_ORIGINS` allowlist.
+// pokemontcg.io is now run by Scrydex: older sets' images are still served
+// from `images.pokemontcg.io`, but newer sets (e.g. the 2026 Mega Evolution
+// era, such as `me6` or `me55c` "30th Celebration: Classic Collection")
+// return `images.scrydex.com/pokemon/{cardId}/large` URLs instead
+// (confirmed live 2026-12-26).
+const APPROVED_IMAGE_ORIGINS = new Set(['images.pokemontcg.io', 'images.scrydex.com']);
 
 // Downloads a card's image from pokemontcg.io directly to
 // `destinationPath`, enforcing the approved-origin allowlist before making
