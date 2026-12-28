@@ -1,6 +1,5 @@
 import type { BinderSummary } from '@/lib/api';
-
-import { PreviewSide } from './PreviewSide';
+import { PreviewSide } from '@/shared/preview/PreviewSide';
 
 // The fixed, stable preview-frame dimensions every home-page binder-list
 // item uses (story 20's "Every binder-list item uses the same stable

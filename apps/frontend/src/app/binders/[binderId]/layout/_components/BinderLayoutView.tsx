@@ -6,6 +6,8 @@ import {
   DEFAULT_BINDER_NOTES_VISIBLE,
   DEFAULT_BINDER_VARIATIONS_VISIBLE,
   DEFAULT_CARD_ACQUISITION_VISIBLE,
+  getPageRearrangementFocusPage,
+  type PageRearrangement,
 } from '@binder-project-planner/shared';
 import { useState } from 'react';
 
@@ -31,6 +33,7 @@ import { EditCardVariationModal } from './card/EditCardVariationModal';
 import { UnplacedCardsPanel } from './card/UnplacedCardsPanel';
 import { LayoutSpreadView } from './LayoutSpreadView';
 import { LayoutToolbar } from './LayoutToolbar';
+import { PageSwapDialog } from './pageSwap/PageSwapDialog';
 
 // The "Edit Layout" tab's real content (stories 8 and 9): visualizes the
 // binder as a sequence of displayed spreads - the first showing only the
@@ -80,6 +83,7 @@ export function BinderLayoutView() {
     canRedoLayoutMovement = false,
     undoLayoutMovement = async () => null,
     redoLayoutMovement = async () => null,
+    rearrangePages = async () => false,
     pendingUnplacedCardIds,
     art,
     createArt,
@@ -240,6 +244,11 @@ export function BinderLayoutView() {
     const result = await undoLayoutMovement();
     if (!result) return;
 
+    if (result.itemType === 'pages') {
+      navigateToPhysicalPage(result.physicalPage);
+      return;
+    }
+
     if (result.placement.physicalPage !== null) {
       navigateToPhysicalPage(result.placement.physicalPage);
       return;
@@ -258,6 +267,11 @@ export function BinderLayoutView() {
   async function handleRedoLayoutMovement() {
     const result = await redoLayoutMovement();
     if (!result) return;
+
+    if (result.itemType === 'pages') {
+      navigateToPhysicalPage(result.physicalPage);
+      return;
+    }
 
     if (result.placement.physicalPage !== null) {
       navigateToPhysicalPage(result.placement.physicalPage);
@@ -288,6 +302,18 @@ export function BinderLayoutView() {
   // immediately generating a PDF; the modal itself owns the in-flight
   // export state (see `PrintArtModal.tsx`).
   const [isPrintArtModalOpen, setIsPrintArtModalOpen] = useState(false);
+
+  // Story 65's Swap pages dialog.
+  const [isPageSwapDialogOpen, setIsPageSwapDialogOpen] = useState(false);
+
+  // Closes immediately since the swap applies optimistically; B's spread is
+  // revealed only once the backend confirms it.
+  async function handleRearrangePages(rearrangement: PageRearrangement) {
+    setIsPageSwapDialogOpen(false);
+    if (await rearrangePages(rearrangement)) {
+      navigateToPhysicalPage(getPageRearrangementFocusPage(rearrangement));
+    }
+  }
 
   // Generates and downloads the binder's layout PDF (story 29): drives the
   // shared save-status toast exactly like every other mutation (a
@@ -397,6 +423,7 @@ export function BinderLayoutView() {
             isMovePending={isMovePending}
             onUndo={() => void handleUndoLayoutMovement()}
             onRedo={() => void handleRedoLayoutMovement()}
+            onOpenPageSwapDialog={() => setIsPageSwapDialogOpen(true)}
             isExportingPdf={isExportingPdf}
             onExportPdf={handleExportPdf}
             placedArtCount={placedArt.length}
@@ -534,6 +561,18 @@ export function BinderLayoutView() {
           failure={bulkAddFailure}
           onRetryAll={retryFailedBulkCards}
           onClose={clearBulkAddFailure}
+        />
+      )}
+
+      {isPageSwapDialogOpen && !isLocked && (
+        <PageSwapDialog
+          binder={binder}
+          cards={cards}
+          art={art}
+          focalPhysicalPage={physicalPage}
+          isPending={isMovePending}
+          onSubmit={(rearrangement) => void handleRearrangePages(rearrangement)}
+          onClose={() => setIsPageSwapDialogOpen(false)}
         />
       )}
 

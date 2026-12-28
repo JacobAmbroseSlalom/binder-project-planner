@@ -134,6 +134,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/binders/{binderId}/page-swaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                binderId: components["parameters"]["binderId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Swap or move binder pages
+         * @description Story 65. `operation: swap` exchanges every placed card and multi-slot art piece between two two-page spreads (`mode: spread`, left to left and right to right; spread `k` is physical pages `2k` and `2k + 1`) or two physical pages (`mode: side`). `operation: move` (spread mode only) moves spread `a` to position `b` and shifts the spreads in between by one. Items keep their row and column; only `physicalPage` changes, in one transaction.
+         */
+        post: operations["rearrangeBinderPages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/binders/{binderId}/duplicate": {
         parameters: {
             query?: never;
@@ -1308,6 +1330,20 @@ export interface components {
             affectedCardCount: number;
             affectedArtCount: number;
         };
+        /** @description Story 65's request body for `POST /binders/{binderId}/page-swaps`. `a`/`b` are two-page spread numbers (`1` to `pages - 1`) in spread mode and physical pages in side mode; for a move, `a` is the source spread and `b` its destination. */
+        PageSwapRequest: {
+            /** @enum {string} */
+            operation: "swap" | "move";
+            /** @enum {string} */
+            mode: "spread" | "side";
+            a: number;
+            b: number;
+        };
+        /** @description Story 65's swap/move result; either array may be empty. */
+        PageSwapResponse: {
+            cards: components["schemas"]["Card"][];
+            art: components["schemas"]["Art"][];
+        };
         /** @description Story 27 update result. For non-affecting updates, `movedCards`/`movedArt` are empty and counts are zero. For confirmed affecting resizes, includes complete updated representations of every card/art moved to unplaced in the same transaction as the binder update. */
         UpdateBinderResult: {
             binder: components["schemas"]["Binder"];
@@ -2390,6 +2426,59 @@ export interface operations {
             };
             /** @description No binder exists with the given id. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    rearrangeBinderPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                binderId: components["parameters"]["binderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageSwapRequest"];
+            };
+        };
+        responses: {
+            /** @description Every card and art record whose physical page changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageSwapResponse"];
+                };
+            };
+            /** @description The binderId path parameter is not a well-formed UUID, the request body did not match the documented schema, `a` equals `b`, a value is out of range for the binder's page count, or a move was requested in side mode. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No binder exists with the given id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The binder is locked (story 32). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

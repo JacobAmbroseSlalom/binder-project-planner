@@ -63,6 +63,7 @@ This index maps every story file to its current bucket.
 | 56    | Fix "Save all" returning 404                                            | [docs/stories/completed/2026-12-26-56-fix-save-all-404.md](completed/2026-12-26-56-fix-save-all-404.md)                                                                                                             |
 | 57    | Restore the downstream card source                                      | [docs/stories/completed/2026-12-26-57-restore-downstream-card-source.md](completed/2026-12-26-57-restore-downstream-card-source.md)                                                                                 |
 | 64    | Search by set name when adding a card                                   | [docs/stories/completed/2026-12-26-64-search-by-set-name-when-adding-a-card.md](completed/2026-12-26-64-search-by-set-name-when-adding-a-card.md)                                                                   |
+| 65    | Swap and move binder pages                                              | [docs/stories/completed/2026-12-28-65-swap-binder-pages.md](completed/2026-12-28-65-swap-binder-pages.md)                                                                                                           |
 
 ## Ready For Dev
 

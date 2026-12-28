@@ -43,6 +43,7 @@ import { useCardMutations } from './_context/useCardMutations';
 import type { ArtCreateRestore, ArtEditRestore, ArtFormValues } from './_context/useArtMutations';
 import { useArtMutations } from './_context/useArtMutations';
 import { useLayoutMovement } from './_context/useLayoutMovement';
+import { usePageRearrangement } from './_context/usePageRearrangement';
 
 // Re-exported so components importing these types from this file (rather
 // than the hook file that actually defines them) continue to resolve, since
@@ -172,7 +173,7 @@ export function BinderRouteProvider({
 
   // Story 28's shared movement-in-flight flag, undo/redo history stacks,
   // and undo/redo executor, spanning both cards and art.
-  const layoutMovement = useLayoutMovement({ setCards, setArt });
+  const layoutMovement = useLayoutMovement({ binderId, setCards, setArt });
 
   const cardMutations = useCardMutations({
     binderId,
@@ -194,6 +195,18 @@ export function BinderRouteProvider({
     setIsMovePending: layoutMovement.setIsMovePending,
     recordSuccessfulMovement: layoutMovement.recordSuccessfulMovement,
     pruneHistoryEntriesForItem: layoutMovement.pruneHistoryEntriesForItem,
+    retry,
+  });
+
+  const { rearrangePages } = usePageRearrangement({
+    binderId,
+    cards,
+    art,
+    setCards,
+    setArt,
+    isMovePending: layoutMovement.isMovePending,
+    setIsMovePending: layoutMovement.setIsMovePending,
+    recordPageRearrangement: layoutMovement.recordPageRearrangement,
     retry,
   });
 
@@ -352,6 +365,7 @@ export function BinderRouteProvider({
       canRedoLayoutMovement: layoutMovement.redoMovementStack.length > 0,
       undoLayoutMovement: layoutMovement.undoLayoutMovement,
       redoLayoutMovement: layoutMovement.redoLayoutMovement,
+      rearrangePages,
       cardSearchLanguage,
       setCardSearchLanguage,
       includeTcgPocket,
@@ -413,6 +427,7 @@ export function BinderRouteProvider({
     layoutMovement.redoMovementStack,
     layoutMovement.undoLayoutMovement,
     layoutMovement.redoLayoutMovement,
+    rearrangePages,
     cardSearchLanguage,
     includeTcgPocket,
     cardSearchProvider,

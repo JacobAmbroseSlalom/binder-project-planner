@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Images, Printer, Redo2, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, Check, Images, Printer, Redo2, Undo2 } from 'lucide-react';
 
 import { Tooltip } from '@/shared/feedback';
 
@@ -36,6 +36,7 @@ export function LayoutToolbar({
   isMovePending,
   onUndo,
   onRedo,
+  onOpenPageSwapDialog,
   isExportingPdf,
   onExportPdf,
   placedArtCount,
@@ -59,6 +60,7 @@ export function LayoutToolbar({
   isMovePending: boolean;
   onUndo: () => void;
   onRedo: () => void;
+  onOpenPageSwapDialog: () => void;
   isExportingPdf: boolean;
   onExportPdf: () => void;
   placedArtCount: number;
@@ -183,6 +185,19 @@ export function LayoutToolbar({
           className={PAGE_INPUT_CLASS_NAME}
         />
       </div>
+
+      {/* Story 65: disabled (not hidden) while locked, per the story. */}
+      <Tooltip label={isLocked ? 'Unlock the binder to swap pages' : 'Swap pages'}>
+        <button
+          type="button"
+          onClick={onOpenPageSwapDialog}
+          disabled={isLocked || isMovePending}
+          aria-label="Swap pages"
+          className="flex cursor-pointer items-center justify-center rounded-standard bg-primary p-2 text-neutral-100 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <ArrowLeftRight className="size-5" />
+        </button>
+      </Tooltip>
 
       {/* Story 32: Undo/Redo are hidden entirely (not merely disabled)
           while the binder is locked - every mutation they could reverse

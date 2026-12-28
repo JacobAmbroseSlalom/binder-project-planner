@@ -60,3 +60,4 @@ export {
   listCardsForBinder,
   listPlacedCardsForPreview,
 } from './binderQueries.js';
+export { serializeCard } from './serialization.js';

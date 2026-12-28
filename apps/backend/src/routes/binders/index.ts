@@ -10,6 +10,7 @@ import { registerDuplicateBinderRoute } from './duplicateRoute.js';
 import { registerBinderExportRoutes } from './exportRoutes.js';
 import { registerBinderListRoutes } from './listRoutes.js';
 import { registerBinderNestedResourceRoutes } from './nestedResourceRoutes.js';
+import { registerPageSwapRoute } from './pageSwapRoute.js';
 import type { BindersRouteDeps } from './types.js';
 import { registerUpdateBinderRoute } from './updateRoute.js';
 
@@ -37,6 +38,7 @@ export function createBindersRouter(
   registerDuplicateBinderRoute(router, deps);
   registerBinderExportRoutes(router, deps);
   registerArtPrintPageCountRoute(router, deps);
+  registerPageSwapRoute(router, deps);
   registerBinderNestedResourceRoutes(router, deps);
 
   return router;

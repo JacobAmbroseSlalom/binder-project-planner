@@ -4,6 +4,8 @@ import type {
   Binder,
   BinderSummary,
   CreateBinderRequest,
+  PageSwapRequest,
+  PageSwapResponse,
   ResizePreviewRequest,
   ResizePreviewResult,
   UpdateBinderRequest,
@@ -104,6 +106,24 @@ export async function previewBinderResize(
   request: ResizePreviewRequest,
 ): Promise<ResizePreviewResult> {
   const { data, error } = await apiClient.POST('/binders/{binderId}/resize-preview', {
+    params: { path: { binderId } },
+    body: request,
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+// Story 65: swaps two sheets/sides or moves a sheet, returning only the
+// cards and art whose physical page changed.
+export async function rearrangeBinderPages(
+  binderId: string,
+  request: PageSwapRequest,
+): Promise<PageSwapResponse> {
+  const { data, error } = await apiClient.POST('/binders/{binderId}/page-swaps', {
     params: { path: { binderId } },
     body: request,
   });

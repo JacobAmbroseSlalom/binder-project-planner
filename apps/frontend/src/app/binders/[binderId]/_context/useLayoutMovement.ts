@@ -1,6 +1,11 @@
 'use client';
 
-import { LAYOUT_MOVEMENT_HISTORY_LIMIT } from '@binder-project-planner/shared';
+import {
+  getPageRearrangementFocusPage,
+  invertPageRearrangement,
+  LAYOUT_MOVEMENT_HISTORY_LIMIT,
+  type PageRearrangement,
+} from '@binder-project-planner/shared';
 import {
   useCallback,
   useEffect,
@@ -13,6 +18,7 @@ import {
 import {
   moveArt as moveArtRequest,
   moveCards,
+  rearrangeBinderPages,
   type Art,
   type Card,
   type CardPositionUpdate,
@@ -46,16 +52,26 @@ interface ArtMovementHistoryAction {
   to: PlacementCoordinates;
 }
 
-export type LayoutMovementHistoryAction = CardMovementHistoryAction | ArtMovementHistoryAction;
+export type LayoutMovementHistoryAction =
+  CardMovementHistoryAction | ArtMovementHistoryAction | PageRearrangementHistoryAction;
+
+// Story 65: a page swap/move, replayed through `POST /binders/{binderId}/page-swaps`.
+interface PageRearrangementHistoryAction {
+  id: string;
+  kind: 'pages';
+  rearrangement: PageRearrangement;
+}
 
 // Story 28: the focal item placement produced by one successful undo/redo
 // action, used by the layout view to reveal the resulting page or unplaced
-// panel location.
-export interface LayoutMovementResultFocus {
-  itemType: 'card' | 'art';
-  itemId: string;
-  placement: PlacementCoordinates;
-}
+// panel location. Story 65's page rearrangements reveal a page instead.
+export type LayoutMovementResultFocus =
+  | {
+      itemType: 'card' | 'art';
+      itemId: string;
+      placement: PlacementCoordinates;
+    }
+  | { itemType: 'pages'; physicalPage: number };
 
 function isConflictProblem(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
@@ -64,6 +80,7 @@ function isConflictProblem(error: unknown): boolean {
 }
 
 function actionTouchesItem(action: LayoutMovementHistoryAction, itemId: string): boolean {
+  if (action.kind === 'pages') return false;
   if (action.kind === 'art') return action.artId === itemId;
   return action.updates.some((update) => update.cardId === itemId);
 }
@@ -81,9 +98,11 @@ function actionTouchesItem(action: LayoutMovementHistoryAction, itemId: string):
 // needs to reach into both collections' setters, passed in here rather
 // than owned by this hook.
 export function useLayoutMovement({
+  binderId,
   setCards,
   setArt,
 }: {
+  binderId: string;
   setCards: Dispatch<SetStateAction<Card[]>>;
   setArt: Dispatch<SetStateAction<Art[]>>;
 }) {
@@ -132,6 +151,13 @@ export function useLayoutMovement({
     setRedoMovementStack([]);
   }, []);
 
+  // Story 65: a new page swap/move replaces all history with itself, since
+  // earlier entries' exact coordinates no longer match and would `409`.
+  const recordPageRearrangement = useCallback((rearrangement: PageRearrangement) => {
+    setUndoMovementStack([{ id: crypto.randomUUID(), kind: 'pages', rearrangement }]);
+    setRedoMovementStack([]);
+  }, []);
+
   // Drops every history entry that touches `itemId` (card or art) from
   // both stacks, e.g. once that item is deleted or its variation/metadata
   // edited outside the movement flow, so undo/redo never replays an action
@@ -160,6 +186,37 @@ export function useLayoutMovement({
       const toast = start(`${direction}-layout-movement`);
 
       try {
+        if (action.kind === 'pages') {
+          const applied =
+            direction === 'undo'
+              ? invertPageRearrangement(action.rearrangement)
+              : action.rearrangement;
+          const result = await rearrangeBinderPages(binderId, applied);
+          const updatedCardsById = new Map(result.cards.map((cardItem) => [cardItem.id, cardItem]));
+          const updatedArtById = new Map(result.art.map((artItem) => [artItem.id, artItem]));
+          setCards((previous) =>
+            previous.map((cardItem) => updatedCardsById.get(cardItem.id) ?? cardItem),
+          );
+          setArt((previous) =>
+            previous.map((artItem) => updatedArtById.get(artItem.id) ?? artItem),
+          );
+
+          if (direction === 'undo') {
+            setUndoMovementStack((previous) => previous.filter((entry) => entry.id !== action.id));
+            setRedoMovementStack((previous) => [...previous, action]);
+          } else {
+            setRedoMovementStack((previous) => previous.filter((entry) => entry.id !== action.id));
+            setUndoMovementStack((previous) => {
+              const next = [...previous, action];
+              if (next.length <= LAYOUT_MOVEMENT_HISTORY_LIMIT) return next;
+              return next.slice(next.length - LAYOUT_MOVEMENT_HISTORY_LIMIT);
+            });
+          }
+
+          toast.markSaved();
+          return { itemType: 'pages', physicalPage: getPageRearrangementFocusPage(applied) };
+        }
+
         if (action.kind === 'card') {
           const updates: CardPositionUpdate[] = action.updates.map((update) => ({
             cardId: update.cardId,
@@ -238,7 +295,7 @@ export function useLayoutMovement({
         setIsMovePending(false);
       }
     },
-    [isMovePending, start, setArt, setCards],
+    [binderId, isMovePending, start, setArt, setCards],
   );
 
   // Applies the newest undoable movement action, or no-ops when none exist.
@@ -260,6 +317,7 @@ export function useLayoutMovement({
     redoMovementStack,
     clearLayoutMovementHistory,
     recordSuccessfulMovement,
+    recordPageRearrangement,
     pruneHistoryEntriesForItem,
     undoLayoutMovement,
     redoLayoutMovement,

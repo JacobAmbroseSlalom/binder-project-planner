@@ -358,6 +358,17 @@ Movement checks all expected coordinates and applies every final coordinate in o
 transaction. A successful move returns all changed cards; a variation update returns the
 updated card.
 
+### PageSwapRequest and PageSwapResponse
+
+| Object             | Properties                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PageSwapRequest`  | `operation`: `"swap"` or `"move"`; `mode`: `"spread"` or `"side"` (`"move"` requires `"spread"`); `a` and `b`: distinct positive integers — two-page spread numbers (`1`–`binder.pages - 1`, spread `k` = pages `2k`–`2k+1`) in `spread` mode, physical pages (`1`–`2 * binder.pages`) in `side` mode. For `"move"`, `a` is the source spread and `b` the destination position. |
+| `PageSwapResponse` | `cards`: every moved `Card`; `art`: every moved `Art`. Either array may be empty.                                                                                                                                                                                                                                                                                               |
+
+Used by `POST /binders/{binderId}/page-swaps` (Story 65). Spread mode swaps left with
+left and right with right. A move shifts the spreads between `a` and `b` by one. Every
+moved item keeps its row and column; only `physicalPage` changes, in one transaction.
+
 ### BulkCreateCardsRequest and BulkCardOutcome
 
 | Object                   | Properties                                                                                                                                                                                                                              |

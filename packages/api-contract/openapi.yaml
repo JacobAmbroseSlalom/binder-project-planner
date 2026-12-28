@@ -254,6 +254,55 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /binders/{binderId}/page-swaps:
+    parameters:
+      - $ref: '#/components/parameters/binderId'
+    post:
+      operationId: rearrangeBinderPages
+      summary: Swap or move binder pages
+      description: >-
+        Story 65. `operation: swap` exchanges every placed card and
+        multi-slot art piece between two two-page spreads (`mode: spread`,
+        left to left and right to right; spread `k` is physical pages `2k`
+        and `2k + 1`) or two physical pages (`mode: side`).
+        `operation: move` (spread mode only) moves spread `a` to position
+        `b` and shifts the spreads in between by one. Items keep their row
+        and column; only `physicalPage` changes, in one transaction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageSwapRequest'
+      responses:
+        '200':
+          description: Every card and art record whose physical page changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageSwapResponse'
+        '400':
+          description: >-
+            The binderId path parameter is not a well-formed UUID, the
+            request body did not match the documented schema, `a` equals
+            `b`, a value is out of range for the binder's page count, or a
+            move was requested in side mode.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: No binder exists with the given id.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: The binder is locked (story 32).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /binders/{binderId}/duplicate:
     parameters:
       - $ref: '#/components/parameters/binderId'
@@ -3064,6 +3113,48 @@ components:
         affectedArtCount:
           type: integer
           minimum: 0
+    PageSwapRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - operation
+        - mode
+        - a
+        - b
+      description: >-
+        Story 65's request body for `POST /binders/{binderId}/page-swaps`.
+        `a`/`b` are two-page spread numbers (`1` to `pages - 1`) in spread
+        mode and physical pages in side mode; for a move, `a` is the source
+        spread and `b` its destination.
+      properties:
+        operation:
+          type: string
+          enum: [swap, move]
+        mode:
+          type: string
+          enum: [spread, side]
+        a:
+          type: integer
+          minimum: 1
+        b:
+          type: integer
+          minimum: 1
+    PageSwapResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - cards
+        - art
+      description: Story 65's swap/move result; either array may be empty.
+      properties:
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+        art:
+          type: array
+          items:
+            $ref: '#/components/schemas/Art'
     UpdateBinderResult:
       type: object
       additionalProperties: false

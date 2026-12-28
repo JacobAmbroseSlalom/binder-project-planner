@@ -9,6 +9,7 @@ import type {
   UpdateBinderResult,
   UpdateCardDetailsRequest,
 } from '@/lib/api';
+import type { PageRearrangement } from '@binder-project-planner/shared';
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { CardSearchMode } from '../layout/_lib/card/cardSearchMode';
@@ -221,6 +222,9 @@ export interface BinderRouteContextValue {
   // movement PATCH contract. Returns the focal item's resulting placement
   // only when the request succeeds.
   redoLayoutMovement?: () => Promise<LayoutMovementResultFocus | null>;
+  // Story 65: swaps two spreads/sides or moves a spread. Resolves `true` once
+  // the backend confirms it; failures restore every affected placement.
+  rearrangePages?: (rearrangement: PageRearrangement) => Promise<boolean>;
   // Story 41's card-selection modal language toggle: ephemeral React state
   // that lives above the modal so it survives the modal closing and
   // reopening within the same binder visit, but resets (back to

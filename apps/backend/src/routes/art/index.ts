@@ -34,3 +34,4 @@ export function createArtRouter(
 }
 
 export { listArtForBinder, listPlacedArtForPreview } from './binderQueries.js';
+export { serializeArt } from './serialization.js';
